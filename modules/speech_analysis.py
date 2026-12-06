@@ -9,16 +9,31 @@ Path B: Vocal Feature Analysis (Librosa Acoustic Prosody: F0, RMS, Speaking Rate
 
 import time
 import logging
+from functools import lru_cache
+from pathlib import Path
+import joblib
 import numpy as np
 from typing import Dict, Any, Optional
 
-from config import CANONICAL_EMOTIONS, EMOTION_VALENCE_AROUSAL
+from config import CANONICAL_EMOTIONS, EMOTION_VALENCE_AROUSAL, MODELS_DIR
 from utils.preprocessing import load_and_preprocess_audio
 from utils.model_loader import load_speech_asr_pipeline
 from modules.audio_features import extract_vocal_features
+from modules.ser_features import extract_ser_features
 from modules.text_analysis import analyze_text
 
 logger = logging.getLogger("PsychStateAI.SpeechAnalysis")
+
+
+@lru_cache(maxsize=1)
+def _load_ser_model():
+    model_path = Path(MODELS_DIR) / "speech_emotion_model.joblib"
+    if model_path.exists():
+        try:
+            return joblib.load(model_path)
+        except Exception as e:
+            logger.warning("Failed to load speech_emotion_model.joblib: %s", e)
+    return None
 
 BEHAVIOR_LABELS = {
     "fear": "Fear / Anxious Arousal",
@@ -34,11 +49,28 @@ BEHAVIOR_LABELS = {
 def classify_speech_behavior(
     nlp_result: Optional[Dict[str, Any]],
     prosody_result: Optional[Dict[str, Any]],
+    audio: Optional[np.ndarray] = None,
+    sr: int = 16000,
 ) -> Dict[str, Any]:
     """
-    Combines spoken-content emotion (Path A) and vocal-prosody affect projection (Path B)
-    into a unified 7-class speech emotion & behavioral verdict.
+    Combines trained acoustic SER model (RAVDESS+TESS), vocal-prosody affect projection,
+    and spoken-content emotion (Path A) into a unified 7-class speech emotion verdict.
     """
+    ser_probs = None
+    ser_model = _load_ser_model()
+    if ser_model is not None and audio is not None and len(audio) > 0:
+        try:
+            vec = extract_ser_features(audio, sr=sr).reshape(1, -1)
+            probs = ser_model.predict_proba(vec)[0]
+            classes = list(ser_model.classes_)
+            ser_probs = {e: 0.0 for e in CANONICAL_EMOTIONS}
+            for c, p in zip(classes, probs):
+                if c in ser_probs:
+                    ser_probs[c] = float(p)
+        except Exception as e:
+            logger.warning("SER model inference error: %s", e)
+            ser_probs = None
+
     prosody_probs = {e: 0.0 for e in CANONICAL_EMOTIONS}
     has_prosody = bool(prosody_result and prosody_result.get("success", False))
     if has_prosody:
@@ -54,7 +86,17 @@ def classify_speech_behavior(
         prosody_probs = {e: raw[e] / total for e in CANONICAL_EMOTIONS}
 
     has_nlp = bool(nlp_result and nlp_result.get("success", False) and nlp_result.get("emotion_probabilities"))
-    if has_nlp and has_prosody:
+    if ser_probs is not None and has_nlp:
+        nlp_probs = nlp_result["emotion_probabilities"]
+        combined = {
+            e: round(0.55 * ser_probs[e] + 0.45 * float(nlp_probs.get(e, 0.0)), 4)
+            for e in CANONICAL_EMOTIONS
+        }
+        source = "Trained Acoustic SER (RAVDESS+TESS) + Whisper NLP"
+    elif ser_probs is not None:
+        combined = {e: round(ser_probs[e], 4) for e in CANONICAL_EMOTIONS}
+        source = "Trained Acoustic SER Model (RAVDESS+TESS)"
+    elif has_nlp and has_prosody:
         nlp_probs = nlp_result["emotion_probabilities"]
         combined = {
             e: round(0.60 * float(nlp_probs.get(e, 0.0)) + 0.40 * prosody_probs[e], 4)
@@ -199,6 +241,8 @@ def analyze_speech(
     results["speech_behavior"] = classify_speech_behavior(
         results.get("path_a_nlp_result"),
         results.get("path_b_prosody"),
+        audio=audio,
+        sr=sr,
     )
     results["total_latency_sec"] = round(time.time() - overall_start, 2)
     return results

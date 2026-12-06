@@ -1417,14 +1417,26 @@ elif st.session_state.page == "Ablation Benchmark":
                     ext_rep = _json.load(ef)
                 sev = ext_rep.get("depression_severity", {})
                 red = ext_rep.get("reddit_depression", {})
+                ser_json = BASE_DIR / "data" / "benchmark" / "speech_emotion_report.json"
+                ser_line = ""
+                if ser_json.exists():
+                    with open(ser_json, "r", encoding="utf-8") as sf_rep:
+                        ser_rep = _json.load(sf_rep)
+                    comb_s = ser_rep.get("combined_test", {})
+                    rav_s = ser_rep.get("ravdess_speaker_independent", {})
+                    ser_line = (
+                        f"<br>&bull; <b>Speech Emotion Recognition (RAVDESS+TESS, N={ser_rep.get('n_total', 0)}):</b> "
+                        f"Combined Test Acc = <b>{comb_s.get('accuracy', 0)*100:.2f}%</b> (Macro F1 = <b>{comb_s.get('macro_f1', 0)*100:.2f}%</b>) | "
+                        f"RAVDESS Speaker-Independent Acc = <b>{rav_s.get('accuracy', 0)*100:.2f}%</b>"
+                    )
                 st.markdown(f"""
                 <div class="apple-card" style="margin-top:8px;">
-                    <div class="apple-card-title">External Text Benchmarks (Depression Severity &amp; Reddit / eRisk-Style Corpus)</div>
+                    <div class="apple-card-title">External Benchmarks (Speech Emotion, Depression Severity &amp; Reddit Corpus)</div>
                     <div style="font-size:12px; color:var(--text-secondary); line-height:1.6;">
                     &bull; <b>Depression Severity (4-Class: minimum/mild/moderate/severe, N={sev.get('n_total', 0)}):</b>
                       Accuracy = <b>{sev.get('accuracy', 0)*100:.2f}%</b> | Macro F1 = <b>{sev.get('macro_f1', 0)*100:.2f}%</b> | Weighted F1 = <b>{sev.get('weighted_f1', 0)*100:.2f}%</b><br>
                     &bull; <b>Reddit Depression Corpus (Binary, N={red.get('n_total', 0)}):</b>
-                      Accuracy = <b>{red.get('accuracy', 0)*100:.2f}%</b> | Macro F1 = <b>{red.get('macro_f1', 0)*100:.2f}%</b> | ROC-AUC = <b>{red.get('roc_auc', 0):.4f}</b><br>
+                      Accuracy = <b>{red.get('accuracy', 0)*100:.2f}%</b> | Macro F1 = <b>{red.get('macro_f1', 0)*100:.2f}%</b> | ROC-AUC = <b>{red.get('roc_auc', 0):.4f}</b>{ser_line}<br>
                     &bull; <b>SWDD &amp; Official CLEF eRisk/RSED:</b> SWDD (Chinese Sina Weibo) requires manual Drive/Baidu download; official CLEF eRisk/RSED requires institutional EULA approval at <code>erisk.irlab.org</code>.
                     </div>
                 </div>
