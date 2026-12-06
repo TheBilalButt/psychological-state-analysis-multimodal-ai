@@ -1,0 +1,37 @@
+{
+  "splits": {
+    "train": 107,
+    "dev": 34,
+    "test": 47
+  },
+  "fusion_weights": {
+    "text": 0.6,
+    "speech": 0.30000000000000004,
+    "vision": 0.1
+  },
+  "thresholds": {
+    "text": 0.43,
+    "speech": 0.5700000000000001,
+    "vision": 0.51,
+    "joint": 0.49,
+    "hybrid": 0.51
+  },
+  "dev_roc_auc": {
+    "text": 0.6086956521739131,
+    "speech": 0.5533596837944664,
+    "vision": 0.47035573122529645,
+    "trimodal_late": 0.6047430830039526,
+    "trimodal_hybrid": 0.6719367588932806
+  },
+  "test_roc_auc": {
+    "text": 0.7987012987012987,
+    "speech": 0.5411255411255411,
+    "vision": 0.5670995670995671,
+    "trimodal_late": 0.777056277056277,
+    "trimodal_hybrid": 0.7857142857142857
+  },
+  "dev_trimodal_f1": 0.5296,
+  "dev_hybrid_f1": 0.572027972027972,
+  "test_trimodal_f1": 0.7202,
+  "test_hybrid_f1": 0.6642857142857144
+}

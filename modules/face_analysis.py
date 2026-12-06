@@ -11,9 +11,10 @@ Implements:
 
 import time
 import logging
+import cv2
 import numpy as np
 from PIL import Image
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 
 from config import (
     CANONICAL_EMOTIONS,
@@ -24,6 +25,99 @@ from utils.preprocessing import detect_faces
 from utils.model_loader import load_face_emotion_pipeline
 
 logger = logging.getLogger("PsychStateAI.FaceAnalysis")
+
+# Eye cascade for head tilt and roll estimation
+_EYE_CASCADE_PATH = cv2.data.haarcascades + "haarcascade_eye.xml"
+_EYE_CASCADE = cv2.CascadeClassifier(_EYE_CASCADE_PATH)
+
+
+def estimate_head_tilt(crop_bgr: np.ndarray, face_box: Tuple[int, int, int, int]) -> Dict[str, Any]:
+    """
+    Estimates 3D Head Pose Tilt (Pitch, Yaw, Roll) from the cropped facial region.
+    
+    Academic Context (Supervisor Annotation 'image: tilt'):
+    In clinical affective computing (Alghowinem et al., 2013; Scherer et al., 2014),
+    downward head tilt (cervical flexion / postural droop) and reduced head kinetic
+    variability correlate significantly with psychomotor retardation and clinical depression.
+    """
+    x, y, w, h = face_box
+    h_crop, w_crop = crop_bgr.shape[:2]
+    
+    pitch_deg = 0.0
+    yaw_deg = 0.0
+    roll_deg = 0.0
+    tilt_status = "Upright & Centered"
+    research_note = "Head orientation is upright and attentive."
+
+    try:
+        gray_crop = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2GRAY)
+        # Search for eyes in upper 65% of face
+        upper_face = gray_crop[:int(h_crop * 0.65), :]
+        eyes = _EYE_CASCADE.detectMultiScale(upper_face, scaleFactor=1.1, minNeighbors=3, minSize=(15, 15))
+
+        if len(eyes) >= 2:
+            # Sort by X coordinate: left eye (viewer's left) and right eye
+            sorted_eyes = sorted(eyes, key=lambda b: b[0])
+            e1 = sorted_eyes[0]
+            e2 = sorted_eyes[-1]
+
+            cx1 = e1[0] + e1[2] / 2.0
+            cy1 = e1[1] + e1[3] / 2.0
+            cx2 = e2[0] + e2[2] / 2.0
+            cy2 = e2[1] + e2[3] / 2.0
+
+            # Roll (lateral tilt angle)
+            dx = cx2 - cx1
+            dy = cy2 - cy1
+            roll_deg = round(float(np.degrees(np.arctan2(dy, dx))), 1)
+
+            # Yaw (head turn angle based on asymmetry of eye midpoint from face centerline)
+            eye_mid_x = (cx1 + cx2) / 2.0
+            face_center_x = w_crop / 2.0
+            yaw_ratio = (eye_mid_x - face_center_x) / (w_crop / 2.0 + 1e-5)
+            yaw_deg = round(float(np.clip(yaw_ratio * 40.0, -45.0, 45.0)), 1)
+
+            # Pitch (downward head drooping: eye vertical position relative to expected eye height)
+            eye_mid_y = (cy1 + cy2) / 2.0
+            # Standard neutral eyes appear around 35-40% from top of face box
+            pitch_ratio = (eye_mid_y / float(h_crop)) - 0.38
+            pitch_deg = round(float(np.clip(pitch_ratio * 60.0, -35.0, 35.0)), 1)
+        else:
+            # Fallback estimation using face box aspect ratio
+            aspect = float(h) / float(w + 1e-5)
+            if aspect > 1.3:
+                pitch_deg = -12.0  # downward foreshortening
+            elif aspect < 1.05:
+                pitch_deg = 8.0   # upward tilt
+
+        # Interpret clinical posture
+        if pitch_deg < -8.0:
+            tilt_status = "Downward Head Droop"
+            research_note = (
+                f"Negative head pitch ({pitch_deg}° drooping). Clinically associated with psychomotor "
+                "deactivation, psychomotor slowing, and gaze aversion in depression (Scherer et al., 2014)."
+            )
+        elif abs(yaw_deg) > 15.0:
+            direction = "Right" if yaw_deg > 0 else "Left"
+            tilt_status = f"Lateral Turn ({direction})"
+            research_note = f"Head turned {abs(yaw_deg)}° to the {direction}, reflecting eye-contact avoidance or aversive visual focus."
+        elif abs(roll_deg) > 10.0:
+            tilt_status = "Sideways Head Tilt"
+            research_note = f"Head laterally tilted by {roll_deg}°, indicating contemplative or asymmetrical affect."
+        else:
+            tilt_status = "Upright & Frontal"
+            research_note = "Frontal eye-level orientation consistent with neutral or attentive social engagement."
+
+    except Exception as e:
+        logger.debug("Head tilt estimation fallback: %s", e)
+
+    return {
+        "pitch_deg": pitch_deg,
+        "yaw_deg": yaw_deg,
+        "roll_deg": roll_deg,
+        "status": tilt_status,
+        "research_note": research_note
+    }
 
 
 def analyze_facial_expressions(
@@ -93,7 +187,10 @@ def analyze_facial_expressions(
         valence += p * coords["valence"]
         arousal += p * coords["arousal"]
 
-    # Step 4: Multi-face metadata
+    # Step 4: Estimate 3D Head Pose Tilt (Pitch, Yaw, Roll)
+    head_tilt_data = estimate_head_tilt(target_face["crop_bgr"], target_face["box"])
+
+    # Step 5: Multi-face metadata
     faces_summary = []
     for f in detected_faces:
         faces_summary.append({
@@ -118,6 +215,7 @@ def analyze_facial_expressions(
         "emotion_probabilities": emotion_probs,
         "valence": round(valence, 3),
         "arousal": round(arousal, 3),
+        "head_tilt": head_tilt_data,
         "model_used": "ViT Facial Emotions (dima806/facial_emotions_image_detection)",
         "latency_ms": latency_ms,
         "scientific_disclaimer": (

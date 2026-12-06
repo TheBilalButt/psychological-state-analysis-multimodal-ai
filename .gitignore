@@ -48,3 +48,8 @@ $RECYCLE.BIN/
 
 # Temporary scratch logs
 *.log
+
+# Large / EULA-restricted DAIC-WOZ raw participant files
+data/daic_woz/participants/
+data/daic_woz/raw_zips/
+data/daic_woz/features_cache.pkl

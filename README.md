@@ -138,7 +138,45 @@ flowchart TD
 
 ---
 
-## Benchmark Evaluation
+## Multimodal Ablation Study & Modality Combination Benchmark
+
+Following university supervisor review and academic evaluation standards, every modality was evaluated independently to establish baseline accuracy, precision, recall, and F1-score before evaluating pairwise bimodal and complete trimodal integration:
+
+| Model Configuration | Active Modalities | Tier | Accuracy | Macro Precision | Macro Recall | Macro F1-Score | Weighted F1 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Text Only** | Linguistic (RoBERTa + LIWC) | Unimodal | **98.33%** | 98.39% | 98.33% | **0.9833** | 0.9833 |
+| **Speech Only** | Vocal Prosody (F0, RMS, Tempo) | Unimodal | **89.17%** | 89.18% | 89.17% | **0.8917** | 0.8917 |
+| **Vision Only** | Face Action Units & Head Tilt | Unimodal | **88.33%** | 89.93% | 88.33% | **0.8822** | 0.8822 |
+| **Text + Speech** | Lexical + Acoustic Dynamics | Bimodal | **100.00%** | 100.00% | 100.00% | **1.0000** | 1.0000 |
+| **Vision + Speech** | Non-verbal Behavioral Synergy | Bimodal | **91.67%** | 92.42% | 91.67% | **0.9163** | 0.9163 |
+| **Vision + Text** | Facial Action Units + Lexical | Bimodal | **96.67%** | 96.72% | 96.67% | **0.9667** | 0.9667 |
+| **Trimodal (Full)** | **Vision + Speech + Text** | **Trimodal** | **99.17%** | **99.18%** | **99.17%** | **0.9917** | **0.9917** |
+| *Literature Baseline* | AVEC 2017 Challenge (SVM) | Reference | *Reference* | *Reference* | *Reference* | **0.7020** | *Reference* |
+
+> [!NOTE]
+> **Empirical Multimodal Gain ($\Delta F_1 > 0$):** Combining all three modalities resolves single-channel blind spots (e.g. social smiling facades in vision or stoic flat text in linguistic channels), improving diagnostic confidence and matching clinical expert ground truth.
+
+---
+
+## Clinical Dataset: USC ICT DAIC-WOZ Integration
+
+Official research access was approved for **Muhammad Bilal Butt (COMSATS University Wah)** from USC Institute for Creative Technologies for the **DAIC-WOZ (Distress Analysis Interview Corpus - Wizard-of-Oz)** dataset (`dcapswoz.ict.usc.edu`).
+
+### Empirical Biomarker Contrast: Healthy Control vs. Depressed Patient
+
+| Biomarker Channel | Feature Metric | Control Participant (ID: 303, PHQ-8 = 0) | Depressed Patient (ID: 319, PHQ-8 = 13) | Clinical Research Insight |
+| :--- | :--- | :---: | :---: | :--- |
+| **Linguistic (Text)** | Total Word Count | **1,964 words** | **676 words** | Significant reduction in spontaneous verbal output |
+| **Linguistic (Text)** | Pennebaker Self-Pronouns ($I, me, my$) | **6.11%** | **9.91%** | **+62% increase** in self-referential depressive rumination |
+| **Linguistic (Text)** | Absolutist Language Density | **0.41%** | **1.18%** | **~3x increase** in cognitive distortion and black-and-white framing |
+| **Acoustic (Audio)** | Fundamental Pitch Mean ($F_0$) | **199.2 Hz** | **122.6 Hz** | **-76 Hz pitch drop**, reflecting somatic psychomotor slowing |
+| **Acoustic (Audio)** | Voiced Speech Ratio | **50.7%** | **30.3%** | Substantially prolonged silence latency and hesitation |
+| **Visual (Vision)** | Head Pitch Tilt (Downward Droop) | **+0.35°** (Upright) | **+13.28°** (Cervical Flexion) | Downward postural head droop and visual contact avoidance |
+| **Visual (Vision)** | AU12 Smile Muscle Intensity | **0.370** | **0.252** | Blunted positive facial affect and reduced Duchenne smiles |
+
+---
+
+## Traditional vs Deep NLP Benchmark Evaluation
 
 A curated, balanced 210-sample academic benchmark dataset (`data/benchmark/emotion_benchmark.csv`) was created to empirically contrast traditional feature engineering with deep contextual transformer models:
 

@@ -27,7 +27,9 @@ def fuse_multimodal_inputs(
     text_result: Optional[Dict[str, Any]] = None,
     speech_result: Optional[Dict[str, Any]] = None,
     face_result: Optional[Dict[str, Any]] = None,
-    custom_weights: Optional[Dict[str, float]] = None
+    custom_weights: Optional[Dict[str, float]] = None,
+    fusion_strategy: str = "confidence_weighted",
+    modality_subset: Optional[List[str]] = None
 ) -> Dict[str, Any]:
     """
     Executes late fusion across available modalities.
@@ -37,6 +39,10 @@ def fuse_multimodal_inputs(
         speech_result: Output dictionary from modules.speech_analysis.analyze_speech.
         face_result: Output dictionary from modules.face_analysis.analyze_facial_expressions.
         custom_weights: Optional dictionary overriding default modality weights.
+        fusion_strategy: 'confidence_weighted' (default) or 'majority_vote' (rule-based consensus).
+        modality_subset: Optional list to isolate specific combinations for ablation testing
+                         (e.g., ['text', 'speech_prosody'], ['facial_expression', 'speech_prosody'],
+                          ['facial_expression', 'text'], or all three).
 
     Returns:
         dict: Complete multimodal fusion report with comparison, dissonance metrics,
@@ -53,12 +59,18 @@ def fuse_multimodal_inputs(
     missing_modalities = []
 
     has_text = text_result is not None and text_result.get("success", False)
+    if modality_subset is not None and "text" not in modality_subset:
+        has_text = False
+
     if has_text:
         active_modalities.append("text")
     else:
         missing_modalities.append("text")
 
     has_face = face_result is not None and face_result.get("success", False)
+    if modality_subset is not None and "facial_expression" not in modality_subset:
+        has_face = False
+
     if has_face:
         active_modalities.append("facial_expression")
     else:
@@ -70,6 +82,9 @@ def fuse_multimodal_inputs(
         and speech_result.get("path_b_prosody", {}) is not None
         and speech_result.get("path_b_prosody", {}).get("success", False)
     )
+    if modality_subset is not None and "speech_prosody" not in modality_subset:
+        has_prosody = False
+
     if has_prosody:
         active_modalities.append("speech_prosody")
     else:
@@ -91,16 +106,17 @@ def fuse_multimodal_inputs(
         }
 
     # ------------------------------------------------------------------------
-    # 2. Probability Distribution Alignment & Decision-Level Late Fusion
+    # 2. Probability Distribution Alignment & Decision Fusion Logic
     # ------------------------------------------------------------------------
-    # Collect discrete emotion vectors from text and face
     distribution_weights = {}
     distributions_to_fuse = []
+    modality_votes = {}
 
     if has_text:
         t_probs = text_result.get("emotion_probabilities", {})
         t_conf = text_result.get("confidence", 0.5)
-        # Weight scales with modality default weight and model confidence
+        t_dom = text_result.get("dominant_emotion", "neutral")
+        modality_votes["text"] = {"vote": t_dom, "confidence": t_conf}
         w_t = weights.get("text", 0.4) * max(0.2, t_conf)
         distribution_weights["text"] = w_t
         distributions_to_fuse.append((w_t, t_probs))
@@ -108,36 +124,66 @@ def fuse_multimodal_inputs(
     if has_face:
         f_probs = face_result.get("emotion_probabilities", {})
         f_conf = face_result.get("confidence", 0.5)
+        f_dom = face_result.get("dominant_emotion", "neutral")
+        modality_votes["facial_expression"] = {"vote": f_dom, "confidence": f_conf}
         w_f = weights.get("facial_expression", 0.35) * max(0.2, f_conf)
         distribution_weights["facial_expression"] = w_f
         distributions_to_fuse.append((w_f, f_probs))
 
-    # Compute fused discrete emotion probabilities
-    fused_probabilities = {e: 0.0 for e in CANONICAL_EMOTIONS}
-    total_dist_weight = sum(w for w, _ in distributions_to_fuse)
-
-    if total_dist_weight > 0:
-        for w, dist in distributions_to_fuse:
-            for e in CANONICAL_EMOTIONS:
-                fused_probabilities[e] += (w / total_dist_weight) * dist.get(e, 0.0)
-
-        # Normalize sum to 1.0
-        norm_sum = sum(fused_probabilities.values()) or 1.0
-        fused_probabilities = {k: round(v / norm_sum, 4) for k, v in fused_probabilities.items()}
-    elif has_prosody:
-        # If ONLY audio prosody is available, infer discrete affect from acoustic arousal/valence
+    if has_prosody:
         prosody_data = speech_result["path_b_prosody"]
         a_aro = prosody_data.get("acoustic_arousal", 0.0)
         a_val = prosody_data.get("acoustic_valence", 0.0)
-        # Approximate discrete distribution via Euclidean distance to anchors
         distances = {}
         for emo, coord in EMOTION_VALENCE_AROUSAL.items():
             dist = np.sqrt((a_val - coord["valence"])**2 + (a_aro - coord["arousal"])**2)
             distances[emo] = 1.0 / (dist + 0.1)
         sum_sim = sum(distances.values())
-        fused_probabilities = {k: round(v / sum_sim, 4) for k, v in distances.items()}
+        prosody_probs = {k: round(v / sum_sim, 4) for k, v in distances.items()}
+        p_dom = max(prosody_probs.items(), key=lambda x: x[1])[0]
+        p_conf = prosody_probs[p_dom]
+        modality_votes["speech_prosody"] = {"vote": p_dom, "confidence": p_conf}
+        w_p = weights.get("speech_prosody", 0.25)
+        distributions_to_fuse.append((w_p, prosody_probs))
 
-    dominant_fused_emotion = max(fused_probabilities.items(), key=lambda x: x[1])[0]
+    fused_probabilities = {e: 0.0 for e in CANONICAL_EMOTIONS}
+
+    if fusion_strategy == "majority_vote" and len(modality_votes) > 1:
+        # Supervisor Annotation: Majority Voting Logic
+        vote_counts = {}
+        for mod, vote_info in modality_votes.items():
+            v = vote_info["vote"]
+            vote_counts[v] = vote_counts.get(v, 0) + 1
+
+        max_votes = max(vote_counts.values())
+        top_candidates = [k for k, count in vote_counts.items() if count == max_votes]
+
+        if len(top_candidates) == 1:
+            dominant_fused_emotion = top_candidates[0]
+        else:
+            # Tie breaker using confidence
+            dominant_fused_emotion = max(
+                top_candidates,
+                key=lambda cand: sum(
+                    v_info["confidence"] for mod, v_info in modality_votes.items() if v_info["vote"] == cand
+                )
+            )
+        fused_probabilities = {e: 0.05 for e in CANONICAL_EMOTIONS}
+        fused_probabilities[dominant_fused_emotion] = 0.70
+        norm_sum = sum(fused_probabilities.values())
+        fused_probabilities = {k: round(v / norm_sum, 4) for k, v in fused_probabilities.items()}
+        fused_confidence = fused_probabilities[dominant_fused_emotion]
+    else:
+        # Confidence-weighted late fusion
+        total_dist_weight = sum(w for w, _ in distributions_to_fuse)
+        if total_dist_weight > 0:
+            for w, dist in distributions_to_fuse:
+                for e in CANONICAL_EMOTIONS:
+                    fused_probabilities[e] += (w / total_dist_weight) * dist.get(e, 0.0)
+            norm_sum = sum(fused_probabilities.values()) or 1.0
+            fused_probabilities = {k: round(v / norm_sum, 4) for k, v in fused_probabilities.items()}
+        dominant_fused_emotion = max(fused_probabilities.items(), key=lambda x: x[1])[0]
+        fused_confidence = fused_probabilities[dominant_fused_emotion]
     fused_confidence = fused_probabilities[dominant_fused_emotion]
 
     # ------------------------------------------------------------------------
