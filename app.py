@@ -1383,6 +1383,53 @@ elif st.session_state.page == "Ablation Benchmark":
                 formatted_df[col] = formatted_df[col].apply(lambda x: f"{x*100:.2f}%")
             st.dataframe(formatted_df, use_container_width=True, hide_index=True)
 
+            # Confusion Matrix & Separate vs Combined Comparison
+            test_cms = train_report.get("test_confusion_matrices", {})
+            if test_cms:
+                st.markdown("<div class='apple-card-title'>Per-Configuration Confusion Matrix (Held-Out Test N=47)</div>", unsafe_allow_html=True)
+                cfg_map = {row["configuration"]: row["config_id"] for _, row in df_headline.iterrows()}
+                sel_cfg_name = st.selectbox("Select Modality Configuration", list(cfg_map.keys()), index=len(cfg_map) - 1, key="ab_cm_sel")
+                sel_cm = test_cms.get(cfg_map[sel_cfg_name])
+                if sel_cm is not None:
+                    st.plotly_chart(
+                        plot_confusion_matrix_heatmap(np.array(sel_cm), ["control", "depressed"], title=f"Confusion Matrix: {sel_cfg_name}", theme=theme),
+                        use_container_width=True,
+                    )
+
+            test_aucs = train_report.get("test_roc_auc", {})
+            if test_aucs:
+                st.markdown(f"""
+                <div class="apple-card" style="margin-top:8px;">
+                    <div class="apple-card-title">Separate vs. Combined Dataset/Modality Evaluation (Test ROC-AUC)</div>
+                    <div style="font-size:12px; color:var(--text-secondary); line-height:1.6;">
+                    &bull; <b>Separate Unimodal Models:</b> Text = <b>{test_aucs.get('text', 0):.3f}</b> | Speech = <b>{test_aucs.get('speech', 0):.3f}</b> | Vision = <b>{test_aucs.get('vision', 0):.3f}</b><br>
+                    &bull; <b>Combined Early Feature Concatenation:</b> Joint Ridge/LogReg = <b>{test_aucs.get('joint_early', 0):.3f}</b><br>
+                    &bull; <b>Combined Late Decision Fusion:</b> Confidence-Weighted = <b>{test_aucs.get('trimodal_late', 0):.3f}</b><br>
+                    &bull; <b>Hybrid (Early + Late) Trimodal Fusion:</b> <b>{test_aucs.get('trimodal_hybrid', 0):.3f}</b>
+                    </div>
+                </div>
+                """, unsafe_allow_html=True)
+
+            ext_json = BASE_DIR / "data" / "benchmark" / "external_datasets_report.json"
+            if ext_json.exists():
+                import json as _json
+                with open(ext_json, "r", encoding="utf-8") as ef:
+                    ext_rep = _json.load(ef)
+                sev = ext_rep.get("depression_severity", {})
+                red = ext_rep.get("reddit_depression", {})
+                st.markdown(f"""
+                <div class="apple-card" style="margin-top:8px;">
+                    <div class="apple-card-title">External Text Benchmarks (Depression Severity &amp; Reddit / eRisk-Style Corpus)</div>
+                    <div style="font-size:12px; color:var(--text-secondary); line-height:1.6;">
+                    &bull; <b>Depression Severity (4-Class: minimum/mild/moderate/severe, N={sev.get('n_total', 0)}):</b>
+                      Accuracy = <b>{sev.get('accuracy', 0)*100:.2f}%</b> | Macro F1 = <b>{sev.get('macro_f1', 0)*100:.2f}%</b> | Weighted F1 = <b>{sev.get('weighted_f1', 0)*100:.2f}%</b><br>
+                    &bull; <b>Reddit Depression Corpus (Binary, N={red.get('n_total', 0)}):</b>
+                      Accuracy = <b>{red.get('accuracy', 0)*100:.2f}%</b> | Macro F1 = <b>{red.get('macro_f1', 0)*100:.2f}%</b> | ROC-AUC = <b>{red.get('roc_auc', 0):.4f}</b><br>
+                    &bull; <b>SWDD &amp; Official CLEF eRisk/RSED:</b> SWDD (Chinese Sina Weibo) requires manual Drive/Baidu download; official CLEF eRisk/RSED requires institutional EULA approval at <code>erisk.irlab.org</code>.
+                    </div>
+                </div>
+                """, unsafe_allow_html=True)
+
         st.markdown("<hr style='border:none; border-top: 1px solid var(--border-hairline); margin: 16px 0;'>", unsafe_allow_html=True)
         st.markdown("""
         <div class="apple-card">
@@ -1402,9 +1449,18 @@ elif st.session_state.page == "Ablation Benchmark":
         st.markdown("""
         <div style='font-size:12px; color:var(--text-secondary); margin-bottom:12px;'>
         Official Dataset Approval: <b>Muhammad Bilal Butt (COMSATS University Wah)</b>. Data hosted at <code>dcapswoz.ict.usc.edu</code>.
-        Below is the real feature extraction contrast between a <b>Healthy Control</b> and a <b>Clinically Depressed Patient</b>.
+        Below is the cohort-wide preprocessing &amp; biomarker analysis (Control vs. Depressed across 188 participants), plus an individual clinical contrast.
         </div>
         """, unsafe_allow_html=True)
+
+        eda_csv = BASE_DIR / "data" / "benchmark" / "daic_cohort_eda.csv"
+        if eda_csv.exists():
+            df_eda = pd.read_csv(eda_csv)
+            st.markdown("<div class='apple-card-title'>Cohort-Wide Biomarker Contrast: Depressed vs. Healthy Control (N=188)</div>", unsafe_allow_html=True)
+            eda_disp = df_eda[["modality", "label", "control_mean", "depressed_mean", "diff_pct"]].copy()
+            eda_disp.columns = ["Modality", "Biomarker", "Control Mean", "Depressed Mean", "Relative Difference (%)"]
+            eda_disp["Relative Difference (%)"] = eda_disp["Relative Difference (%)"].apply(lambda x: f"{x:+.1f}%")
+            st.dataframe(eda_disp, use_container_width=True, hide_index=True)
 
         daic_parts_dir = BASE_DIR / "data" / "daic_woz" / "participants"
         p303_data = process_participant_directory(303, daic_parts_dir)

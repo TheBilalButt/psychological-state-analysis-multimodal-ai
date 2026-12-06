@@ -1,8 +1,8 @@
 config_id,configuration,tier,modalities_count,accuracy,macro_precision,macro_recall,macro_f1,weighted_f1
 text_only,Text Modality Only,Unimodal,1,0.7059,0.6561,0.6166,0.6222,0.685
-speech_only,Speech Modality Only,Unimodal,1,0.7059,0.6561,0.6166,0.6222,0.685
+speech_only,Speech Modality Only,Unimodal,1,0.4412,0.4714,0.4684,0.4368,0.4543
 vision_only,Vision Modality Only,Unimodal,1,0.5294,0.4625,0.4625,0.4625,0.5294
-text_speech,Text + Speech,Bimodal,2,0.7059,0.6621,0.5929,0.5913,0.6677
-vision_speech,Vision + Speech,Bimodal,2,0.6471,0.5661,0.5494,0.5467,0.622
-vision_text,Vision + Text,Bimodal,2,0.7059,0.6561,0.6166,0.6222,0.685
-all_three,Vision + Speech + Text (Trimodal),Trimodal,3,0.6765,0.6,0.5474,0.5296,0.6223
+text_speech,Text + Speech,Bimodal,2,0.7059,0.6561,0.6166,0.6222,0.685
+vision_speech,Vision + Speech,Bimodal,2,0.5,0.4679,0.4644,0.4623,0.5126
+vision_text,Vision + Text,Bimodal,2,0.7059,0.6621,0.5929,0.5913,0.6677
+all_three,Vision + Speech + Text (Trimodal),Trimodal,3,0.7059,0.6561,0.6166,0.6222,0.685

@@ -1,0 +1,75 @@
+{
+  "depression_severity": {
+    "dataset": "usmaann/Depression_Severity_Dataset (Reddit 4-Class Ordinal)",
+    "n_total": 3553,
+    "n_train": 2842,
+    "n_test": 711,
+    "classes": [
+      "minimum",
+      "mild",
+      "moderate",
+      "severe"
+    ],
+    "accuracy": 0.69901547116737,
+    "macro_precision": 0.4267488661795585,
+    "macro_recall": 0.4167887625575316,
+    "macro_f1": 0.4195841949800888,
+    "weighted_f1": 0.6936032285081034,
+    "confusion_matrix": [
+      [
+        443,
+        18,
+        35,
+        22
+      ],
+      [
+        24,
+        11,
+        14,
+        9
+      ],
+      [
+        36,
+        6,
+        28,
+        9
+      ],
+      [
+        26,
+        5,
+        10,
+        15
+      ]
+    ]
+  },
+  "reddit_depression": {
+    "dataset": "mrjunos/depression-reddit-cleaned (eRisk/Reddit Style Binary)",
+    "n_total": 7731,
+    "n_train": 6184,
+    "n_test": 1547,
+    "classes": [
+      "control",
+      "depressed"
+    ],
+    "accuracy": 0.9767291531997414,
+    "macro_precision": 0.9769014649809352,
+    "macro_recall": 0.9766623207301174,
+    "macro_f1": 0.9767230742995857,
+    "weighted_f1": 0.9767262353276667,
+    "roc_auc": 0.9954167084545181,
+    "confusion_matrix": [
+      [
+        768,
+        12
+      ],
+      [
+        24,
+        743
+      ]
+    ]
+  },
+  "notes": {
+    "SWDD": "Sina Weibo Depression Dataset (Chinese) requires manual Google Drive / Baidu Netdisk download; documented in benchmark metadata.",
+    "eRisk_RSED": "Official CLEF eRisk / RSED datasets require institutional EULA approval at erisk.irlab.org; evaluated equivalent public Reddit depression corpus (7,731 posts)."
+  }
+}

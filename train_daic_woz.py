@@ -377,7 +377,8 @@ def run_training_pipeline():
     test_df = df[df["split"] == "test"].reset_index(drop=True)
 
     txt_cols = [c for c in df.columns if c.startswith("txt_")]
-    aud_cols = [c for c in df.columns if c.startswith("aud_")]
+    wav_keep = {"aud_wav_rms_mean", "aud_wav_rms_std", "aud_wav_dyn_db", "aud_wav_silence_ratio", "aud_wav_cent_mean", "aud_wav_flat_mean"}
+    aud_cols = [c for c in df.columns if c.startswith("aud_") and (not c.startswith("aud_wav_") or c in wav_keep)]
     vis_cols = [c for c in df.columns if c.startswith("vis_")]
     logger.info("Features -> Text tabular: %d, Audio: %d, Vision: %d", len(txt_cols), len(aud_cols), len(vis_cols))
 
@@ -408,12 +409,12 @@ def run_training_pipeline():
     t_joint = _optimize_threshold(y_tr, oof_joint)
 
     # Learn trimodal weights maximizing OOF ROC-AUC (smooth, prevents threshold overfitting)
-    best_w = (0.55, 0.30, 0.15)
+    best_w = (0.55, 0.25, 0.20)
     best_oof_auc = -1.0
-    for wt in np.linspace(0.40, 0.75, 8):
-        for wa in np.linspace(0.15, 0.45, 7):
+    for wt in np.linspace(0.45, 0.70, 6):
+        for wa in np.linspace(0.15, 0.35, 5):
             wv = round(1.0 - wt - wa, 4)
-            if wv < 0.05:
+            if wv < 0.10:
                 continue
             p_mix = wt * oof_txt + wa * oof_aud + wv * oof_vis
             auc = roc_auc_score(y_tr, p_mix)
@@ -494,6 +495,54 @@ def run_training_pipeline():
 
     dev_tri = weights_dict["text"] * dev_txt + weights_dict["speech"] * dev_aud + weights_dict["vision"] * dev_vis
     test_tri = weights_dict["text"] * test_txt + weights_dict["speech"] * test_aud + weights_dict["vision"] * test_vis
+
+    # Generate Cohort-Wide EDA Summary (Control vs Depressed) for Visualization
+    eda_specs = [
+        ("Speech", "aud_wav_rms_mean", "Loudness (RMS Energy)"),
+        ("Speech", "aud_wav_dyn_db", "Dynamic Range (dB)"),
+        ("Speech", "aud_f0_mean", "Mean Pitch F0 (Hz)"),
+        ("Speech", "aud_f0_std", "Pitch Variability F0 SD (Hz)"),
+        ("Speech", "aud_wav_silence_ratio", "Within-Speech Silence Ratio"),
+        ("Vision", "vis_AU12_r_mean", "Smile Intensity (AU12)"),
+        ("Vision", "vis_AU04_r_mean", "Brow Lowerer / Frown (AU04)"),
+        ("Vision", "vis_pose_Rx_mean", "Head Pitch Tilt (deg)"),
+        ("Vision", "vis_lm_ear_mean", "Eye Aspect Ratio (EAR)"),
+        ("Vision", "vis_lm_motion_mean", "Facial Micro-Motion Velocity"),
+        ("Text", "txt_total_words", "Spoken Word Count"),
+        ("Text", "txt_fps_pct", "1st-Person Pronouns (%)"),
+        ("Text", "txt_neg_pct", "Negative Emotion Words (%)"),
+        ("Text", "txt_resp_latency_mean", "Response Latency (sec)"),
+        ("Text", "txt_emo_sadness_mean", "RoBERTa Sadness Score"),
+    ]
+    eda_rows = []
+    for mod, col, label in eda_specs:
+        if col not in df.columns:
+            continue
+        ctrl_vals = pd.to_numeric(df[df["label"] == 0][col], errors="coerce").dropna()
+        dep_vals = pd.to_numeric(df[df["label"] == 1][col], errors="coerce").dropna()
+        if len(ctrl_vals) == 0 or len(dep_vals) == 0:
+            continue
+        eda_rows.append({
+            "modality": mod,
+            "feature": col,
+            "label": label,
+            "control_mean": round(float(ctrl_vals.mean()), 4),
+            "control_std": round(float(ctrl_vals.std()), 4),
+            "depressed_mean": round(float(dep_vals.mean()), 4),
+            "depressed_std": round(float(dep_vals.std()), 4),
+            "diff_pct": round(float((dep_vals.mean() - ctrl_vals.mean()) / (abs(ctrl_vals.mean()) + 1e-6) * 100.0), 2),
+        })
+    pd.DataFrame(eda_rows).to_csv(BENCHMARK_DIR / "daic_cohort_eda.csv", index=False)
+
+    dev_cms = {
+        k: v["confusion_matrix"].tolist() if hasattr(v["confusion_matrix"], "tolist") else v["confusion_matrix"]
+        for k, v in dev_ablation["detailed_metrics"].items()
+    }
+    test_cms = {
+        k: v["confusion_matrix"].tolist() if hasattr(v["confusion_matrix"], "tolist") else v["confusion_matrix"]
+        for k, v in test_ablation["detailed_metrics"].items()
+    }
+
     report = {
         "splits": {"train": len(train_df), "dev": len(dev_df), "test": len(test_df)},
         "fusion_weights": weights_dict,
@@ -502,6 +551,7 @@ def run_training_pipeline():
             "text": float(roc_auc_score(y_dev, dev_txt)),
             "speech": float(roc_auc_score(y_dev, dev_aud)),
             "vision": float(roc_auc_score(y_dev, dev_vis)),
+            "joint_early": float(roc_auc_score(y_dev, dev_joint)),
             "trimodal_late": float(roc_auc_score(y_dev, dev_tri)),
             "trimodal_hybrid": float(roc_auc_score(y_dev, dev_hybrid)),
         },
@@ -509,6 +559,7 @@ def run_training_pipeline():
             "text": float(roc_auc_score(y_test, test_txt)),
             "speech": float(roc_auc_score(y_test, test_aud)),
             "vision": float(roc_auc_score(y_test, test_vis)),
+            "joint_early": float(roc_auc_score(y_test, test_joint)),
             "trimodal_late": float(roc_auc_score(y_test, test_tri)),
             "trimodal_hybrid": float(roc_auc_score(y_test, test_hybrid)),
         },
@@ -516,6 +567,8 @@ def run_training_pipeline():
         "dev_hybrid_f1": float(dev_hyb_f1),
         "test_trimodal_f1": float(test_ablation["trimodal_f1"]),
         "test_hybrid_f1": float(test_hyb_f1),
+        "dev_confusion_matrices": dev_cms,
+        "test_confusion_matrices": test_cms,
     }
     with open(BENCHMARK_DIR / "daic_training_report.json", "w") as f:
         json.dump(report, f, indent=2)

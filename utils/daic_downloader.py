@@ -42,6 +42,8 @@ NEEDED_SUFFIXES = (
     "_CLNF_AUs.txt",
     "_CLNF_pose.txt",
     "_CLNF_gaze.txt",
+    "_AUDIO.wav",
+    "_CLNF_features3D.txt",
 )
 
 
@@ -125,6 +127,8 @@ def is_participant_extracted(participant_id: int) -> bool:
     return (
         (PARTICIPANTS_DIR / f"{pid}_TRANSCRIPT.csv").exists()
         and (PARTICIPANTS_DIR / f"{pid}_COVAREP.csv").exists()
+        and (PARTICIPANTS_DIR / f"{pid}_AUDIO.wav").exists()
+        and (PARTICIPANTS_DIR / f"{pid}_CLNF_features3D.txt").exists()
     )
 
 
@@ -147,6 +151,9 @@ def download_participant(participant_id: int, keep_zip: bool = False, skip_heavy
                 with zipfile.ZipFile(rf, "r") as zip_ref:
                     for member in zip_ref.infolist():
                         if skip_heavy and not any(member.filename.endswith(s) for s in NEEDED_SUFFIXES):
+                            continue
+                        target_file = PARTICIPANTS_DIR / member.filename
+                        if target_file.exists() and target_file.stat().st_size == member.file_size:
                             continue
                         zip_ref.extract(member, PARTICIPANTS_DIR)
             return True

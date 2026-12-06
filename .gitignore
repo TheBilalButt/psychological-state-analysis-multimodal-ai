@@ -53,3 +53,4 @@ $RECYCLE.BIN/
 data/daic_woz/participants/
 data/daic_woz/raw_zips/
 data/daic_woz/features_cache.pkl
+data/external_datasets/
