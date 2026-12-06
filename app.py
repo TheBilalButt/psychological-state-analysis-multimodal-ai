@@ -929,6 +929,29 @@ elif st.session_state.page == "Speech Analysis":
         res = st.session_state.speech_result
         st.markdown("<hr style='border:none; border-top: 1px solid var(--border-hairline); margin: 20px 0;'>", unsafe_allow_html=True)
 
+        # Prominent Speech Emotion & Behavior Verdict
+        sb = res.get("speech_behavior")
+        if sb:
+            beh_c1, beh_c2 = st.columns([1.2, 1.8])
+            with beh_c1:
+                st.markdown("<div class='apple-card-title'>Detected Speech Behavior &amp; Emotion</div>", unsafe_allow_html=True)
+                st.markdown(f"""
+                <div class="apple-card" style="border-left: 3px solid var(--accent);">
+                    <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">{sb['source']}</div>
+                    <div style="font-size:22px; font-weight:700; color:var(--accent); margin:4px 0;">{sb['dominant_behavior']}</div>
+                    <div style="font-size:13px; font-weight:600; color:var(--text-primary); margin-bottom:8px;">Confidence: {sb['confidence']*100:.1f}%</div>
+                    <div style="font-size:12px; color:var(--text-secondary); line-height:1.5;">{sb['behavioral_summary']}</div>
+                </div>
+                """, unsafe_allow_html=True)
+            with beh_c2:
+                fig_sp_emo = plot_emotion_distribution(
+                    sb["emotion_probabilities"],
+                    title="Speech Emotion Probability Distribution",
+                    height=240,
+                    theme=theme,
+                )
+                st.plotly_chart(fig_sp_emo, use_container_width=True)
+
         sc1, sc2 = st.columns(2)
         with sc1:
             st.markdown("<div class='apple-card-title'>Transcript &bull; Whisper ASR</div>", unsafe_allow_html=True)
@@ -964,6 +987,16 @@ elif st.session_state.page == "Speech Analysis":
                     theme=theme
                 )
                 st.plotly_chart(f_pitch, use_container_width=True)
+
+            obs_list = prosody.get("research_observations", [])
+            if obs_list:
+                obs_html = "<br>&bull; ".join(obs_list)
+                st.markdown(f"""
+                <div class="apple-card" style="margin-top:8px;">
+                    <div class="apple-card-title">Acoustic Behavioral Cues</div>
+                    <div style="font-size:12px; color:var(--text-secondary); line-height:1.6;">&bull; {obs_html}</div>
+                </div>
+                """, unsafe_allow_html=True)
 
         st.markdown("<div class='info-panel'>Acoustic features reflect physical voice characteristics and are not direct evidence of psychological disorders.</div>", unsafe_allow_html=True)
 
