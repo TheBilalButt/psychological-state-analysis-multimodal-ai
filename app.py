@@ -116,390 +116,9 @@ theme = st.session_state.theme
 
 
 # ============================================================================
-# 2. MACOS & LINEAR DESIGN SYSTEM STYLESHEET (NO EMOJIS, CLEAN APPLE AESTHETIC)
-# ============================================================================
-
-if theme == "dark":
-    css = """
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-        
-        :root {
-            --bg-canvas: #0A0A0C;
-            --bg-sidebar: #121215;
-            --bg-card: #18181D;
-            --bg-card-hover: #202026;
-            --border-hairline: rgba(255, 255, 255, 0.08);
-            --border-subtle: rgba(255, 255, 255, 0.14);
-            --text-primary: #F5F5F7;
-            --text-secondary: #8E8E93;
-            --text-muted: #636366;
-            --accent: #0A84FF;
-            --accent-hover: #0071E3;
-            --badge-bg: rgba(255, 255, 255, 0.06);
-            --badge-border: rgba(255, 255, 255, 0.10);
-            --green: #30D158;
-            --orange: #FF9F0A;
-            --red: #FF453A;
-            --purple: #BF5AF2;
-        }
-
-        html, body, [class*="st-emotion-cache"] {
-            background-color: var(--bg-canvas) !important;
-            color: var(--text-primary) !important;
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Inter, sans-serif !important;
-            letter-spacing: -0.011em;
-        }
-
-        /* Sidebar Styling */
-        section[data-testid="stSidebar"] {
-            background-color: var(--bg-sidebar) !important;
-            border-right: 1px solid var(--border-hairline) !important;
-        }
-        section[data-testid="stSidebar"] .stRadio > div {
-            gap: 2px !important;
-        }
-        section[data-testid="stSidebar"] .stRadio label {
-            background: transparent;
-            padding: 7px 12px !important;
-            border-radius: 6px !important;
-            font-size: 13px !important;
-            font-weight: 500 !important;
-            color: var(--text-secondary) !important;
-            transition: all 0.15s ease-in-out;
-        }
-        section[data-testid="stSidebar"] .stRadio label:hover {
-            background: rgba(255, 255, 255, 0.04) !important;
-            color: var(--text-primary) !important;
-        }
-
-        /* Top Bar macOS Style */
-        .macos-topbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 10px 18px;
-            background: var(--bg-card);
-            border: 1px solid var(--border-hairline);
-            border-radius: 10px;
-            margin-bottom: 20px;
-        }
-        .mac-traffic-lights {
-            display: flex;
-            gap: 6px;
-            align-items: center;
-        }
-        .mac-dot {
-            width: 11px;
-            height: 11px;
-            border-radius: 50%;
-            display: inline-block;
-        }
-        .mac-dot.red { background: #FF5F56; border: 1px solid #E0443E; }
-        .mac-dot.yellow { background: #FFBD2E; border: 1px solid #DEA123; }
-        .mac-dot.green { background: #27C93F; border: 1px solid #1AAB29; }
-        
-        .macos-title {
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--text-secondary);
-            letter-spacing: -0.01em;
-        }
-        
-        /* Linear / Apple Cards */
-        .apple-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-hairline);
-            border-radius: 12px;
-            padding: 18px 20px;
-            margin-bottom: 16px;
-            transition: border-color 0.2s ease, background-color 0.2s ease;
-        }
-        .apple-card:hover {
-            border-color: var(--border-subtle);
-            background: var(--bg-card-hover);
-        }
-        .apple-card-title {
-            font-size: 11px;
-            text-transform: uppercase;
-            font-weight: 600;
-            letter-spacing: 0.05em;
-            color: var(--text-muted);
-            margin-bottom: 6px;
-        }
-        .apple-card-value {
-            font-size: 22px;
-            font-weight: 700;
-            color: var(--text-primary);
-            letter-spacing: -0.02em;
-        }
-        .apple-card-sub {
-            font-size: 12px;
-            color: var(--text-secondary);
-            margin-top: 4px;
-        }
-
-        /* Pill status badges */
-        .apple-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 3px 10px;
-            font-size: 11px;
-            font-weight: 500;
-            border-radius: 9999px;
-            background: var(--badge-bg);
-            border: 1px solid var(--badge-border);
-            color: var(--text-secondary);
-        }
-        .apple-pill.active {
-            color: var(--green);
-            background: rgba(48, 209, 88, 0.10);
-            border-color: rgba(48, 209, 88, 0.25);
-        }
-        .apple-pill.standby {
-            color: var(--orange);
-            background: rgba(255, 159, 10, 0.10);
-            border-color: rgba(255, 159, 10, 0.25);
-        }
-        .apple-pill.blue {
-            color: var(--accent);
-            background: rgba(10, 132, 255, 0.10);
-            border-color: rgba(10, 132, 255, 0.25);
-        }
-
-        /* Buttons */
-        div.stButton > button {
-            border-radius: 8px !important;
-            font-size: 13px !important;
-            font-weight: 500 !important;
-            padding: 6px 16px !important;
-            border: 1px solid var(--border-hairline) !important;
-            background: var(--bg-card) !important;
-            color: var(--text-primary) !important;
-            transition: all 0.15s ease !important;
-        }
-        div.stButton > button:hover {
-            border-color: var(--border-subtle) !important;
-            background: var(--bg-card-hover) !important;
-        }
-        div.stButton > button[kind="primary"] {
-            background: var(--accent) !important;
-            border-color: var(--accent) !important;
-            color: #FFFFFF !important;
-        }
-        div.stButton > button[kind="primary"]:hover {
-            background: var(--accent-hover) !important;
-        }
-
-        /* Text area and inputs */
-        textarea, input {
-            background-color: var(--bg-card) !important;
-            color: var(--text-primary) !important;
-            border: 1px solid var(--border-hairline) !important;
-            border-radius: 8px !important;
-            font-size: 13px !important;
-        }
-        textarea:focus, input:focus {
-            border-color: var(--accent) !important;
-            box-shadow: 0 0 0 1px var(--accent) !important;
-        }
-
-        /* Info & Warning Panels */
-        .info-panel {
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid var(--border-hairline);
-            border-radius: 8px;
-            padding: 12px 14px;
-            font-size: 12px;
-            color: var(--text-secondary);
-            margin: 12px 0;
-            line-height: 1.5;
-        }
-        .alert-panel {
-            background: rgba(255, 69, 58, 0.08);
-            border: 1px solid rgba(255, 69, 58, 0.25);
-            border-radius: 8px;
-            padding: 12px 14px;
-            font-size: 12px;
-            color: #FF6961;
-            margin: 12px 0;
-            line-height: 1.5;
-        }
-    </style>
-    """
-else:  # Light Mode (Apple iOS / macOS Light)
-    css = """
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-        
-        :root {
-            --bg-canvas: #F5F5F7;
-            --bg-sidebar: #EBEBF0;
-            --bg-card: #FFFFFF;
-            --bg-card-hover: #FBFBFC;
-            --border-hairline: rgba(0, 0, 0, 0.08);
-            --border-subtle: rgba(0, 0, 0, 0.14);
-            --text-primary: #1D1D1F;
-            --text-secondary: #6E6E73;
-            --text-muted: #86868B;
-            --accent: #0071E3;
-            --accent-hover: #0077ED;
-            --badge-bg: rgba(0, 0, 0, 0.04);
-            --badge-border: rgba(0, 0, 0, 0.08);
-            --green: #34C759;
-            --orange: #FF9500;
-            --red: #FF3B30;
-            --purple: #AF52DE;
-        }
-
-        html, body, [class*="st-emotion-cache"] {
-            background-color: var(--bg-canvas) !important;
-            color: var(--text-primary) !important;
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Inter, sans-serif !important;
-            letter-spacing: -0.011em;
-        }
-
-        section[data-testid="stSidebar"] {
-            background-color: var(--bg-sidebar) !important;
-            border-right: 1px solid var(--border-hairline) !important;
-        }
-        section[data-testid="stSidebar"] .stRadio label {
-            color: var(--text-secondary) !important;
-            font-size: 13px !important;
-            font-weight: 500 !important;
-        }
-
-        .macos-topbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 10px 18px;
-            background: var(--bg-card);
-            border: 1px solid var(--border-hairline);
-            border-radius: 10px;
-            margin-bottom: 20px;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.04);
-        }
-        .mac-traffic-lights {
-            display: flex;
-            gap: 6px;
-            align-items: center;
-        }
-        .mac-dot {
-            width: 11px;
-            height: 11px;
-            border-radius: 50%;
-            display: inline-block;
-        }
-        .mac-dot.red { background: #FF5F56; border: 1px solid #E0443E; }
-        .mac-dot.yellow { background: #FFBD2E; border: 1px solid #DEA123; }
-        .mac-dot.green { background: #27C93F; border: 1px solid #1AAB29; }
-        
-        .macos-title {
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--text-secondary);
-        }
-
-        .apple-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-hairline);
-            border-radius: 12px;
-            padding: 18px 20px;
-            margin-bottom: 16px;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.03);
-        }
-        .apple-card:hover {
-            border-color: var(--border-subtle);
-            background: var(--bg-card-hover);
-        }
-        .apple-card-title {
-            font-size: 11px;
-            text-transform: uppercase;
-            font-weight: 600;
-            letter-spacing: 0.05em;
-            color: var(--text-muted);
-            margin-bottom: 6px;
-        }
-        .apple-card-value {
-            font-size: 22px;
-            font-weight: 700;
-            color: var(--text-primary);
-        }
-        .apple-card-sub {
-            font-size: 12px;
-            color: var(--text-secondary);
-            margin-top: 4px;
-        }
-
-        .apple-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 3px 10px;
-            font-size: 11px;
-            font-weight: 500;
-            border-radius: 9999px;
-            background: var(--badge-bg);
-            border: 1px solid var(--badge-border);
-            color: var(--text-secondary);
-        }
-        .apple-pill.active {
-            color: #15803D;
-            background: #DCFCE7;
-            border-color: #BBF7D0;
-        }
-        .apple-pill.standby {
-            color: #B45309;
-            background: #FEF3C7;
-            border-color: #FDE68A;
-        }
-        .apple-pill.blue {
-            color: #1D4ED8;
-            background: #DBEAFE;
-            border-color: #BFDBFE;
-        }
-
-        div.stButton > button {
-            border-radius: 8px !important;
-            font-size: 13px !important;
-            font-weight: 500 !important;
-            padding: 6px 16px !important;
-            border: 1px solid var(--border-hairline) !important;
-            background: var(--bg-card) !important;
-            color: var(--text-primary) !important;
-        }
-        div.stButton > button[kind="primary"] {
-            background: var(--accent) !important;
-            border-color: var(--accent) !important;
-            color: #FFFFFF !important;
-        }
-
-        .info-panel {
-            background: rgba(0, 0, 0, 0.02);
-            border: 1px solid var(--border-hairline);
-            border-radius: 8px;
-            padding: 12px 14px;
-            font-size: 12px;
-            color: var(--text-secondary);
-            margin: 12px 0;
-            line-height: 1.5;
-        }
-        .alert-panel {
-            background: #FEF2F2;
-            border: 1px solid #FECACA;
-            border-radius: 8px;
-            padding: 12px 14px;
-            font-size: 12px;
-            color: #B91C1C;
-            margin: 12px 0;
-            line-height: 1.5;
-        }
-    </style>
-    """
-
-st.markdown(css, unsafe_allow_html=True)
+# Shared workspace theme
+palette = "light" if theme == "light" else "dark"
+st.markdown(f'<style>:root{{--mode:{palette}}}</style><i class="workspace-{palette}" hidden></i>', unsafe_allow_html=True)
 st.markdown("<style>" + (BASE_DIR / "dashboard.css").read_text(encoding="utf8") + "</style>", unsafe_allow_html=True)
 
 
@@ -593,8 +212,8 @@ class LiveFacialVideoProcessor(VideoProcessorBase if HAS_WEBRTC else object):
 with st.sidebar:
     st.markdown("""
     <div style="padding: 10px 0 16px 0;">
-        <div style="font-size: 14px; font-weight: 700; letter-spacing: -0.01em;">Psychological State AI</div>
-        <div style="font-size: 11px; color: var(--text-muted);">Multimodal Research Station</div>
+        <div style="font-size: 14px; font-weight: 700; letter-spacing: -0.01em;">PSYCHE / AI</div>
+        <div style="font-size: 11px; color: var(--text-muted);">MULTIMODAL RESEARCH</div>
     </div>
     """, unsafe_allow_html=True)
 
@@ -609,11 +228,12 @@ with st.sidebar:
     ]
     
     # Selected navigation page
-    current_index = nav_options.index(st.session_state.page) if st.session_state.page in nav_options else 0
-    selected_page = st.radio("Navigation", nav_options, index=current_index, label_visibility="collapsed")
-    if selected_page != st.session_state.page:
-        st.session_state.page = selected_page
-        st.rerun()
+    def change_page():
+        st.session_state.page = st.session_state.workspace_nav
+
+    st.session_state.workspace_nav = st.session_state.page
+    st.radio("Navigation", nav_options, key="workspace_nav",
+             on_change=change_page, label_visibility="collapsed")
 
     st.markdown("<hr style='border:none; border-top: 1px solid var(--border-hairline); margin: 20px 0 14px 0;'>", unsafe_allow_html=True)
     st.markdown("<div style='font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px;'>Active Modalities</div>", unsafe_allow_html=True)
@@ -698,7 +318,7 @@ if st.session_state.page == "Overview":
 # ============================================================================
 
 elif st.session_state.page == "Text Analysis":
-    st.markdown("<h2 style='font-size:22px; font-weight:700; margin:0 0 4px 0;'>Text Analysis</h2>", unsafe_allow_html=True)
+    st.markdown("<h2 style='font-size:clamp(26px,3vw,42px); letter-spacing:-.045em; font-weight:700; margin:0 0 4px 0;'>Text Analysis</h2>", unsafe_allow_html=True)
     st.markdown("<p style='font-size:13px; color:var(--text-secondary); margin:0 0 16px 0;'>Transformer emotion classification and Pennebaker LIWC cognitive linguistic markers.</p>", unsafe_allow_html=True)
 
     if "txt_input_area" not in st.session_state:
@@ -807,7 +427,7 @@ elif st.session_state.page == "Text Analysis":
 # ============================================================================
 
 elif st.session_state.page == "Speech Analysis":
-    st.markdown("<h2 style='font-size:22px; font-weight:700; margin:0 0 4px 0;'>Speech &amp; Vocal Analysis</h2>", unsafe_allow_html=True)
+    st.markdown("<h2 style='font-size:clamp(26px,3vw,42px); letter-spacing:-.045em; font-weight:700; margin:0 0 4px 0;'>Speech &amp; Vocal Analysis</h2>", unsafe_allow_html=True)
     st.markdown("<p style='font-size:13px; color:var(--text-secondary); margin:0 0 16px 0;'>Whisper speech recognition and Librosa vocal prosody feature extraction.</p>", unsafe_allow_html=True)
 
     # Preset quick-fill buttons
@@ -869,7 +489,7 @@ elif st.session_state.page == "Speech Analysis":
                 st.markdown(f"""
                 <div class="apple-card" style="border-left: 3px solid var(--accent);">
                     <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">{sb['source']}</div>
-                    <div style="font-size:22px; font-weight:700; color:var(--accent); margin:4px 0;">{sb['dominant_behavior']}</div>
+                    <div style="font-size:clamp(26px,3vw,42px); letter-spacing:-.045em; font-weight:700; color:var(--accent); margin:4px 0;">{sb['dominant_behavior']}</div>
                     <div style="font-size:13px; font-weight:600; color:var(--text-primary); margin-bottom:8px;">Confidence: {sb['confidence']*100:.1f}%</div>
                     <div style="font-size:12px; color:var(--text-secondary); line-height:1.5;">{sb['behavioral_summary']}</div>
                 </div>
@@ -937,7 +557,7 @@ elif st.session_state.page == "Speech Analysis":
 # ============================================================================
 
 elif st.session_state.page == "Facial Analysis":
-    st.markdown("<h2 style='font-size:22px; font-weight:700; margin:0 0 4px 0;'>Facial Expression Analysis</h2>", unsafe_allow_html=True)
+    st.markdown("<h2 style='font-size:clamp(26px,3vw,42px); letter-spacing:-.045em; font-weight:700; margin:0 0 4px 0;'>Facial Expression Analysis</h2>", unsafe_allow_html=True)
     st.markdown("<p style='font-size:13px; color:var(--text-secondary); margin:0 0 16px 0;'>Live webcam stream, face detection, and Vision Transformer expression classification.</p>", unsafe_allow_html=True)
 
     face_mode = st.radio("Camera Mode", ["Live Real-Time Camera", "Preset Photo", "Upload Photo"], horizontal=True, label_visibility="collapsed")
@@ -1069,7 +689,7 @@ elif st.session_state.page == "Facial Analysis":
 # ============================================================================
 
 elif st.session_state.page == "Multimodal Results":
-    st.markdown("<h2 style='font-size:22px; font-weight:700; margin:0 0 4px 0;'>Multimodal Results</h2>", unsafe_allow_html=True)
+    st.markdown("<h2 style='font-size:clamp(26px,3vw,42px); letter-spacing:-.045em; font-weight:700; margin:0 0 4px 0;'>Multimodal Results</h2>", unsafe_allow_html=True)
     st.markdown("<p style='font-size:13px; color:var(--text-secondary); margin:0 0 16px 0;'>Decision-level late fusion, Russell Circumplex affect space, and cross-modal dissonance detection.</p>", unsafe_allow_html=True)
 
     # 3-Column Modality Summary
@@ -1229,7 +849,7 @@ elif st.session_state.page == "Multimodal Results":
 # ============================================================================
 
 elif st.session_state.page == "Ablation Benchmark":
-    st.markdown("<h2 style='font-size:22px; font-weight:700; margin:0 0 4px 0;'>Multimodal Ablation Study & Benchmark</h2>", unsafe_allow_html=True)
+    st.markdown("<h2 style='font-size:clamp(26px,3vw,42px); letter-spacing:-.045em; font-weight:700; margin:0 0 4px 0;'>Multimodal Ablation Study & Benchmark</h2>", unsafe_allow_html=True)
     st.markdown("<p style='font-size:13px; color:var(--text-secondary); margin:0 0 16px 0;'>Supervisor Mandated Experimental Evaluation: Unimodal vs. Bimodal vs. Trimodal performance & DAIC-WOZ Clinical Dataset Explorer.</p>", unsafe_allow_html=True)
 
     tab_ablation, tab_daic, tab_baseline = st.tabs([
@@ -1483,7 +1103,7 @@ elif st.session_state.page == "Ablation Benchmark":
 # ============================================================================
 
 elif st.session_state.page == "Settings":
-    st.markdown("<h2 style='font-size:22px; font-weight:700; margin:0 0 4px 0;'>Settings &amp; Model Information</h2>", unsafe_allow_html=True)
+    st.markdown("<h2 style='font-size:clamp(26px,3vw,42px); letter-spacing:-.045em; font-weight:700; margin:0 0 4px 0;'>Settings &amp; Model Information</h2>", unsafe_allow_html=True)
     st.markdown("<p style='font-size:13px; color:var(--text-secondary); margin:0 0 16px 0;'>System configuration, empirical baseline metrics, and research dataset documentation.</p>", unsafe_allow_html=True)
 
     tab_set, tab_bench, tab_data = st.tabs(["Configuration", "Empirical Evaluation", "Public Datasets"])
