@@ -213,7 +213,7 @@ with st.sidebar:
     st.markdown("""
     <div style="padding: 10px 0 16px 0;">
         <div style="font-size: 14px; font-weight: 700; letter-spacing: -0.01em;">PSYCHE / AI</div>
-        <div style="font-size: 11px; color: var(--text-muted);">MULTIMODAL RESEARCH</div>
+        <div style="font-size: 11px; color: var(--text-muted);">Text, voice and face</div>
     </div>
     """, unsafe_allow_html=True)
 
@@ -224,40 +224,46 @@ with st.sidebar:
         "Facial Analysis",
         "Multimodal Results",
         "Ablation Benchmark",
-        "Settings"
+
     ]
     
     # Selected navigation page
+    names = {"Overview": "Home", "Text Analysis": "Text", "Speech Analysis": "Voice",
+             "Facial Analysis": "Face", "Multimodal Results": "Combined results",
+             "Ablation Benchmark": "Research tests"}
+    if st.session_state.page not in names:
+        st.session_state.page = "Overview"
+
     def change_page():
         st.session_state.page = st.session_state.workspace_nav
 
     st.session_state.workspace_nav = st.session_state.page
     st.radio("Navigation", nav_options, key="workspace_nav",
-             on_change=change_page, label_visibility="collapsed")
+             format_func=names.get, on_change=change_page, label_visibility="collapsed")
 
     st.markdown("<hr style='border:none; border-top: 1px solid var(--border-hairline); margin: 20px 0 14px 0;'>", unsafe_allow_html=True)
-    st.markdown("<div style='font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px;'>Active Modalities</div>", unsafe_allow_html=True)
+    st.markdown("<div style='font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px;'>Your results</div>", unsafe_allow_html=True)
 
     # Text status pill
     if st.session_state.text_result:
         t_dom = st.session_state.text_result.get("dominant_emotion", "").capitalize()
         st.markdown(f"<div style='margin-bottom:6px;'><span class='apple-pill active'>● Text: {t_dom}</span></div>", unsafe_allow_html=True)
     else:
-        st.markdown("<div style='margin-bottom:6px;'><span class='apple-pill standby'>○ Text: Standby</span></div>", unsafe_allow_html=True)
+        st.markdown("<div style='margin-bottom:6px;'><span class='apple-pill standby'>○ Text: Not checked yet</span></div>", unsafe_allow_html=True)
 
     # Speech status pill
     if st.session_state.speech_result and st.session_state.speech_result.get("path_b_prosody", {}).get("success", False):
         aro = st.session_state.speech_result["path_b_prosody"].get("acoustic_arousal", 0.0)
         st.markdown(f"<div style='margin-bottom:6px;'><span class='apple-pill active'>● Speech: Arousal {aro:+.2f}</span></div>", unsafe_allow_html=True)
     else:
-        st.markdown("<div style='margin-bottom:6px;'><span class='apple-pill standby'>○ Speech: Standby</span></div>", unsafe_allow_html=True)
+        st.markdown("<div style='margin-bottom:6px;'><span class='apple-pill standby'>○ Voice: Not checked yet</span></div>", unsafe_allow_html=True)
 
     # Face status pill
     if st.session_state.face_result and st.session_state.face_result.get("success", False):
         f_dom = st.session_state.face_result.get("dominant_emotion", "").capitalize()
         st.markdown(f"<div style='margin-bottom:6px;'><span class='apple-pill active'>● Face: {f_dom}</span></div>", unsafe_allow_html=True)
     else:
-        st.markdown("<div style='margin-bottom:6px;'><span class='apple-pill standby'>○ Face: Standby</span></div>", unsafe_allow_html=True)
+        st.markdown("<div style='margin-bottom:6px;'><span class='apple-pill standby'>○ Face: Not checked yet</span></div>", unsafe_allow_html=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
     if st.button("Clear analysis results", use_container_width=True):
@@ -273,7 +279,7 @@ with st.sidebar:
 
 top_col1, top_col2 = st.columns([3, 1])
 with top_col1:
-    st.caption(f"Research workspace   /   {st.session_state.page}")
+    st.caption(f"{names[st.session_state.page]}")
 with top_col2:
     # Minimal Theme Toggle Button
     theme_label = "Light Mode" if theme == "dark" else "Dark Mode"
@@ -293,7 +299,7 @@ if st.session_state.page == "Overview":
     # Recent Analysis Section (Only if real session history exists)
     if st.session_state.session_history:
         st.markdown("<hr style='border:none; border-top: 1px solid var(--border-hairline); margin: 24px 0 16px 0;'>", unsafe_allow_html=True)
-        st.markdown("<div style='font-size:12px; font-weight:600; text-transform:uppercase; color:var(--text-muted); margin-bottom:10px;'>Recent Session Inferences</div>", unsafe_allow_html=True)
+        st.markdown("<div style='font-size:12px; font-weight:600; text-transform:uppercase; color:var(--text-muted); margin-bottom:10px;'>Recent results</div>", unsafe_allow_html=True)
         for item in reversed(st.session_state.session_history[-3:]):
             st.markdown(f"""
             <div class="apple-card" style="padding:12px 16px; margin-bottom:8px;">
@@ -307,8 +313,7 @@ if st.session_state.page == "Overview":
     # Minimal Disclaimers
     st.markdown("""
     <div class="info-panel">
-        <strong>Academic Notice:</strong> This prototype evaluates affective and linguistic indicators for university research demonstration. 
-        It does not diagnose depression or any mental health disorder. All processing is computed locally in memory.
+        <strong>Before you start</strong><br>The AI can make mistakes. It cannot tell exactly how you feel or diagnose a health condition. Only share text, recordings and photos you have permission to use. On this website, the app processes them on a server.
     </div>
     """, unsafe_allow_html=True)
 
@@ -318,27 +323,27 @@ if st.session_state.page == "Overview":
 # ============================================================================
 
 elif st.session_state.page == "Text Analysis":
-    st.markdown("<h2 style='font-size:clamp(26px,3vw,42px); letter-spacing:-.045em; font-weight:700; margin:0 0 4px 0;'>Text Analysis</h2>", unsafe_allow_html=True)
-    st.markdown("<p style='font-size:13px; color:var(--text-secondary); margin:0 0 16px 0;'>Transformer emotion classification and Pennebaker LIWC cognitive linguistic markers.</p>", unsafe_allow_html=True)
+    st.markdown("<h2 style='font-size:clamp(26px,3vw,42px); letter-spacing:-.045em; font-weight:700; margin:0 0 4px 0;'>Check a message</h2>", unsafe_allow_html=True)
+    st.markdown("<p style='font-size:16px; color:var(--text-secondary); margin:0 0 16px 0;'>Type a few sentences or pick an example. Select Analyze to see how the words sound.</p>", unsafe_allow_html=True)
 
     if "txt_input_area" not in st.session_state:
         st.session_state.txt_input_area = st.session_state.input_text_val
 
     # Preset quick-fill buttons
     preset_cols = st.columns(4)
-    if preset_cols[0].button("Depressed Sample", use_container_width=True):
+    if preset_cols[0].button("Sad example", use_container_width=True):
         st.session_state.txt_input_area = "I feel completely exhausted, hopeless, and empty inside. Everything I try to do feels like a heavy burden."
         st.session_state.input_text_val = st.session_state.txt_input_area
         st.rerun()
-    if preset_cols[1].button("Anxiety Sample", use_container_width=True):
+    if preset_cols[1].button("Worried example", use_container_width=True):
         st.session_state.txt_input_area = "My heart is pounding and I cannot catch my breath. I am terrified that something catastrophic is going to happen."
         st.session_state.input_text_val = st.session_state.txt_input_area
         st.rerun()
-    if preset_cols[2].button("Joyful Sample", use_container_width=True):
+    if preset_cols[2].button("Happy example", use_container_width=True):
         st.session_state.txt_input_area = "I am so excited and genuinely grateful today! Our team's paper was accepted at the conference."
         st.session_state.input_text_val = st.session_state.txt_input_area
         st.rerun()
-    if preset_cols[3].button("Masked Sample", use_container_width=True):
+    if preset_cols[3].button("Mixed feelings", use_container_width=True):
         st.session_state.txt_input_area = "I always tell everyone that everything is fine and totally normal, but inside I feel completely isolated."
         st.session_state.input_text_val = st.session_state.txt_input_area
         st.rerun()
@@ -376,7 +381,7 @@ elif st.session_state.page == "Text Analysis":
 
         m1.markdown(f"""
         <div class="apple-card">
-            <div class="apple-card-title">Predicted Category</div>
+            <div class="apple-card-title">Most likely emotion</div>
             <div class="apple-card-value">{dom}</div>
             <div class="apple-card-sub">Confidence: {conf*100:.1f}%</div>
         </div>
@@ -384,21 +389,21 @@ elif st.session_state.page == "Text Analysis":
 
         m2.markdown(f"""
         <div class="apple-card">
-            <div class="apple-card-title">Continuous Valence</div>
+            <div class="apple-card-title">Tone</div>
             <div class="apple-card-value">{val:+.2f}</div>
-            <div class="apple-card-sub">Pleasure axis (Russell Circumplex)</div>
+            <div class="apple-card-sub">Lower means more negative. Higher means more positive.</div>
         </div>
         """, unsafe_allow_html=True)
 
         m3.markdown(f"""
         <div class="apple-card">
-            <div class="apple-card-title">Continuous Arousal</div>
+            <div class="apple-card-title">Energy</div>
             <div class="apple-card-value">{aro:+.2f}</div>
-            <div class="apple-card-sub">Activation axis (Russell Circumplex)</div>
+            <div class="apple-card-sub">Lower means calmer. Higher means more active.</div>
         </div>
         """, unsafe_allow_html=True)
 
-        # Plot and Linguistic Indicators
+        # Plot and Word choices
         c_p1, c_p2 = st.columns([3, 2])
         with c_p1:
             fig = plot_emotion_distribution(res["emotion_probabilities"], height=250, theme=theme)
@@ -407,7 +412,7 @@ elif st.session_state.page == "Text Analysis":
             ling = res["linguistic_features"]
             st.markdown(f"""
             <div class="apple-card" style="height:100%;">
-                <div class="apple-card-title">Linguistic Indicators</div>
+                <div class="apple-card-title">Word choices</div>
                 <div style="font-size:12px; line-height:1.7; color:var(--text-secondary);">
                     &bull; <b>First-Person Pronouns (I, me):</b> {ling['fps_pronoun_ratio']}%<br>
                     &bull; <b>Absolutist Terms (always, never):</b> {ling['absolutist_ratio']}%<br>
@@ -427,15 +432,15 @@ elif st.session_state.page == "Text Analysis":
 # ============================================================================
 
 elif st.session_state.page == "Speech Analysis":
-    st.markdown("<h2 style='font-size:clamp(26px,3vw,42px); letter-spacing:-.045em; font-weight:700; margin:0 0 4px 0;'>Speech &amp; Vocal Analysis</h2>", unsafe_allow_html=True)
-    st.markdown("<p style='font-size:13px; color:var(--text-secondary); margin:0 0 16px 0;'>Whisper speech recognition and Librosa vocal prosody feature extraction.</p>", unsafe_allow_html=True)
+    st.markdown("<h2 style='font-size:clamp(26px,3vw,42px); letter-spacing:-.045em; font-weight:700; margin:0 0 4px 0;'>Check a voice recording</h2>", unsafe_allow_html=True)
+    st.markdown("<p style='font-size:16px; color:var(--text-secondary); margin:0 0 16px 0;'>Record your voice, upload audio or try an example. The app checks your tone and speaking speed.</p>", unsafe_allow_html=True)
 
     # Preset quick-fill buttons
     sp_cols = st.columns(4)
-    if sp_cols[0].button("Monotone Prosody", use_container_width=True):
+    if sp_cols[0].button("Steady voice", use_container_width=True):
         st.session_state.selected_audio_path = str(SAMPLE_AUDIO_DIR / "sample_sad_monotone.wav")
         st.rerun()
-    if sp_cols[1].button("Dynamic Voice", use_container_width=True):
+    if sp_cols[1].button("Expressive voice", use_container_width=True):
         st.session_state.selected_audio_path = str(SAMPLE_AUDIO_DIR / "sample_joy_expressive.wav")
         st.rerun()
     if sp_cols[2].button("Anxious Voice", use_container_width=True):
@@ -445,10 +450,10 @@ elif st.session_state.page == "Speech Analysis":
         st.session_state.selected_audio_path = str(SAMPLE_AUDIO_DIR / "sample_neutral_speech.wav")
         st.rerun()
 
-    source_tab = st.radio("Source", ["Preset Audio", "Upload Audio", "Record Audio"], horizontal=True, label_visibility="collapsed")
+    source_tab = st.radio("Source", ["Try a recording", "Upload Audio", "Record Audio"], horizontal=True, label_visibility="collapsed")
 
     audio_bytes = None
-    if source_tab == "Preset Audio":
+    if source_tab == "Try a recording":
         p = Path(st.session_state.selected_audio_path)
         if p.exists():
             with open(p, "rb") as f:
@@ -485,7 +490,7 @@ elif st.session_state.page == "Speech Analysis":
         if sb:
             beh_c1, beh_c2 = st.columns([1.2, 1.8])
             with beh_c1:
-                st.markdown("<div class='apple-card-title'>Detected Speech Behavior &amp; Emotion</div>", unsafe_allow_html=True)
+                st.markdown("<div class='apple-card-title'>How the voice sounds</div>", unsafe_allow_html=True)
                 st.markdown(f"""
                 <div class="apple-card" style="border-left: 3px solid var(--accent);">
                     <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">{sb['source']}</div>
@@ -505,7 +510,7 @@ elif st.session_state.page == "Speech Analysis":
 
         sc1, sc2 = st.columns(2)
         with sc1:
-            st.markdown("<div class='apple-card-title'>Transcript &bull; Whisper ASR</div>", unsafe_allow_html=True)
+            st.markdown("<div class='apple-card-title'>Words the app heard</div>", unsafe_allow_html=True)
             transcript = res.get("path_a_transcription", {}).get("transcript", "")
             if transcript:
                 st.markdown(f"<div class='apple-card' style='font-size:14px; font-style:italic;'>\"{transcript}\"</div>", unsafe_allow_html=True)
@@ -513,7 +518,7 @@ elif st.session_state.page == "Speech Analysis":
                 st.markdown("<div class='apple-card' style='font-size:13px; color:var(--text-muted);'>No speech transcript detected.</div>", unsafe_allow_html=True)
 
         with sc2:
-            st.markdown("<div class='apple-card-title'>Vocal Prosody Metrics</div>", unsafe_allow_html=True)
+            st.markdown("<div class='apple-card-title'>Voice details</div>", unsafe_allow_html=True)
             prosody = res.get("path_b_prosody", {})
             if prosody and prosody.get("success", False):
                 m_row1, m_row2 = st.columns(2)
@@ -544,7 +549,7 @@ elif st.session_state.page == "Speech Analysis":
                 obs_html = "<br>&bull; ".join(obs_list)
                 st.markdown(f"""
                 <div class="apple-card" style="margin-top:8px;">
-                    <div class="apple-card-title">Acoustic Behavioral Cues</div>
+                    <div class="apple-card-title">What the app noticed</div>
                     <div style="font-size:12px; color:var(--text-secondary); line-height:1.6;">&bull; {obs_html}</div>
                 </div>
                 """, unsafe_allow_html=True)
@@ -557,13 +562,13 @@ elif st.session_state.page == "Speech Analysis":
 # ============================================================================
 
 elif st.session_state.page == "Facial Analysis":
-    st.markdown("<h2 style='font-size:clamp(26px,3vw,42px); letter-spacing:-.045em; font-weight:700; margin:0 0 4px 0;'>Facial Expression Analysis</h2>", unsafe_allow_html=True)
-    st.markdown("<p style='font-size:13px; color:var(--text-secondary); margin:0 0 16px 0;'>Live webcam stream, face detection, and Vision Transformer expression classification.</p>", unsafe_allow_html=True)
+    st.markdown("<h2 style='font-size:clamp(26px,3vw,42px); letter-spacing:-.045em; font-weight:700; margin:0 0 4px 0;'>Check a facial expression</h2>", unsafe_allow_html=True)
+    st.markdown("<p style='font-size:16px; color:var(--text-secondary); margin:0 0 16px 0;'>Use your camera, upload a photo or try an example. Choose a clear photo with the face in good light.</p>", unsafe_allow_html=True)
 
-    face_mode = st.radio("Camera Mode", ["Live Real-Time Camera", "Preset Photo", "Upload Photo"], horizontal=True, label_visibility="collapsed")
+    face_mode = st.radio("Camera Mode", ["Use camera", "Try a photo", "Upload Photo"], horizontal=True, label_visibility="collapsed")
 
     # 1. Live Real-Time WebRTC Camera Stream
-    if face_mode == "Live Real-Time Camera":
+    if face_mode == "Use camera":
         if not HAS_WEBRTC:
             st.error("Live streaming requires streamlit-webrtc. Use Upload Photo mode.")
         else:
@@ -591,7 +596,7 @@ elif st.session_state.page == "Facial Analysis":
             # Freeze / Capture Frame Action
             if webrtc_ctx and webrtc_ctx.video_processor:
                 cap_col1, cap_col2 = st.columns([1, 3])
-                if cap_col1.button("Capture & Commit Frame", type="primary", use_container_width=True):
+                if cap_col1.button("Take photo and check", type="primary", use_container_width=True):
                     with webrtc_ctx.video_processor._lock:
                         frame_bgr = webrtc_ctx.video_processor._latest_frame_bgr
                     if frame_bgr is not None:
@@ -605,15 +610,15 @@ elif st.session_state.page == "Facial Analysis":
                                 "summary": f"{res['dominant_emotion'].capitalize()} ({res['confidence']*100:.0f}%)",
                                 "timestamp": time.strftime("%H:%M:%S")
                             })
-                            st.success("Frame committed to multimodal state.")
+                            st.success("Your photo result is ready.")
 
-    # 2. Preset Photo
-    elif face_mode == "Preset Photo":
+    # 2. Try a photo
+    elif face_mode == "Try a photo":
         ps_cols = st.columns(3)
         if ps_cols[0].button("Smiling Portrait", use_container_width=True):
             st.session_state.selected_image_path = str(SAMPLE_IMAGES_DIR / "sample_face_joy.jpg")
             st.rerun()
-        if ps_cols[1].button("Somber Portrait", use_container_width=True):
+        if ps_cols[1].button("Serious face", use_container_width=True):
             st.session_state.selected_image_path = str(SAMPLE_IMAGES_DIR / "sample_face_sad.jpg")
             st.rerun()
         if ps_cols[2].button("Neutral Portrait", use_container_width=True):
@@ -627,7 +632,7 @@ elif st.session_state.page == "Facial Analysis":
             with c_v1:
                 st.image(pil_img, use_container_width=True, caption=img_p.name)
             with c_v2:
-                if st.button("Analyze Facial Expression", type="primary"):
+                if st.button("Check photo", type="primary"):
                     with st.spinner("Classifying facial Action Units..."):
                         res = analyze_facial_expressions(pil_img)
                         st.session_state.face_result = res
@@ -641,7 +646,7 @@ elif st.session_state.page == "Facial Analysis":
             with c_v1:
                 st.image(pil_img, use_container_width=True)
             with c_v2:
-                if st.button("Analyze Uploaded Photo", type="primary"):
+                if st.button("Check photo", type="primary"):
                     with st.spinner("Detecting faces and classifying..."):
                         res = analyze_facial_expressions(pil_img)
                         st.session_state.face_result = res
@@ -663,7 +668,7 @@ elif st.session_state.page == "Facial Analysis":
                 <div class="apple-card">
                     <div class="apple-card-title">Visible Facial Expression</div>
                     <div class="apple-card-value">{f_dom}</div>
-                    <div class="apple-card-sub">Confidence: {f_conf*100:.1f}% | Valence: {res['valence']:+.2f}</div>
+                    <div class="apple-card-sub">Confidence: {f_conf*100:.1f}% | Tone: {res['valence']:+.2f}</div>
                 </div>
                 """, unsafe_allow_html=True)
 
@@ -671,7 +676,7 @@ elif st.session_state.page == "Facial Analysis":
                     ht = res["head_tilt"]
                     st.markdown(f"""
                     <div class="apple-card" style="margin-top:10px;">
-                        <div class="apple-card-title">Head Pose Tilt (Supervisor Annotated Metric)</div>
+                        <div class="apple-card-title">Head position</div>
                         <div class="apple-card-value" style="font-size:16px;">{ht.get('status', 'Upright')}</div>
                         <div class="apple-card-sub">Pitch (Droop): {ht.get('pitch_deg', 0.0)}° | Yaw: {ht.get('yaw_deg', 0.0)}° | Roll: {ht.get('roll_deg', 0.0)}°</div>
                         <div style="font-size:11px; color:var(--text-muted); margin-top:6px;">{ht.get('research_note', '')}</div>
@@ -689,33 +694,45 @@ elif st.session_state.page == "Facial Analysis":
 # ============================================================================
 
 elif st.session_state.page == "Multimodal Results":
-    st.markdown("<h2 style='font-size:clamp(26px,3vw,42px); letter-spacing:-.045em; font-weight:700; margin:0 0 4px 0;'>Multimodal Results</h2>", unsafe_allow_html=True)
-    st.markdown("<p style='font-size:13px; color:var(--text-secondary); margin:0 0 16px 0;'>Decision-level late fusion, Russell Circumplex affect space, and cross-modal dissonance detection.</p>", unsafe_allow_html=True)
+    st.markdown("<h2 style='font-size:clamp(26px,3vw,42px); letter-spacing:-.045em; font-weight:700; margin:0 0 4px 0;'>Combined results</h2>", unsafe_allow_html=True)
+    st.markdown("<p style='font-size:16px; color:var(--text-secondary); margin:0 0 16px 0;'>See your results together. Different inputs can give different answers.</p>", unsafe_allow_html=True)
+    with st.expander("Change how much each result counts"):
+        st.write("Higher numbers give that input more influence. Leave these as they are if you are unsure.")
+        col_w1, col_w2, col_w3 = st.columns(3)
+        wt = col_w1.slider("Text", 0.0, 1.0, st.session_state.fusion_weights["text"], 0.05)
+        ws = col_w2.slider("Voice", 0.0, 1.0, st.session_state.fusion_weights["speech_prosody"], 0.05)
+        wf = col_w3.slider("Face", 0.0, 1.0, st.session_state.fusion_weights["facial_expression"], 0.05)
+        if wt + ws + wf == 0:
+            st.warning("Choose at least one number above zero. The last settings are still in use.")
+        else:
+            st.session_state.fusion_weights = {"text": wt, "speech_prosody": ws, "facial_expression": wf}
+
+
 
     # 3-Column Modality Summary
     col_t, col_s, col_f = st.columns(3)
 
     with col_t:
-        st.markdown("<div class='apple-card-title'>Text Modality</div>", unsafe_allow_html=True)
+        st.markdown("<div class='apple-card-title'>Text</div>", unsafe_allow_html=True)
         if st.session_state.text_result:
             t = st.session_state.text_result
             st.markdown(f"""
             <div class="apple-card" style="border-left: 3px solid #0A84FF;">
                 <div style="font-size:16px; font-weight:700;">{t['dominant_emotion'].capitalize()}</div>
                 <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">Confidence: {t['confidence']*100:.1f}%</div>
-                <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Valence: {t['valence']:+.2f} | Arousal: {t['arousal']:+.2f}</div>
+                <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Tone: {t['valence']:+.2f} | Energy: {t['arousal']:+.2f}</div>
             </div>
             """, unsafe_allow_html=True)
         else:
             st.markdown("<div class='apple-card' style='color:var(--text-muted); font-size:12px;'>No text input provided</div>", unsafe_allow_html=True)
 
     with col_s:
-        st.markdown("<div class='apple-card-title'>Speech Prosody</div>", unsafe_allow_html=True)
+        st.markdown("<div class='apple-card-title'>Voice</div>", unsafe_allow_html=True)
         if st.session_state.speech_result and st.session_state.speech_result.get("path_b_prosody", {}).get("success", False):
             sp = st.session_state.speech_result["path_b_prosody"]
             st.markdown(f"""
             <div class="apple-card" style="border-left: 3px solid #FF9F0A;">
-                <div style="font-size:16px; font-weight:700;">Arousal: {sp['acoustic_arousal']:+.2f}</div>
+                <div style="font-size:16px; font-weight:700;">Energy: {sp['acoustic_arousal']:+.2f}</div>
                 <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">F0: {sp['f0_mean']:.0f} Hz (±{sp['f0_std']:.0f})</div>
                 <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Tempo: {sp['speaking_rate_syllables_per_sec']:.1f} syl/s</div>
             </div>
@@ -731,46 +748,47 @@ elif st.session_state.page == "Multimodal Results":
             <div class="apple-card" style="border-left: 3px solid #30D158;">
                 <div style="font-size:16px; font-weight:700;">{fc['dominant_emotion'].capitalize()}</div>
                 <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">Confidence: {fc['confidence']*100:.1f}%</div>
-                <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Valence: {fc['valence']:+.2f} | Arousal: {fc['arousal']:+.2f}</div>
+                <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Tone: {fc['valence']:+.2f} | Energy: {fc['arousal']:+.2f}</div>
             </div>
             """, unsafe_allow_html=True)
         else:
-            st.markdown("<div class='apple-card' style='color:var(--text-muted); font-size:12px;'>No facial frame provided</div>", unsafe_allow_html=True)
+            st.markdown("<div class='apple-card' style='color:var(--text-muted); font-size:12px;'>No face result yet</div>", unsafe_allow_html=True)
 
     # Fusion Configuration Controls
     st.markdown("<hr style='border:none; border-top: 1px solid var(--border-hairline); margin: 16px 0;'>", unsafe_allow_html=True)
-    c_strat1, c_strat2 = st.columns([1, 1])
-    with c_strat1:
-        f_strat = st.selectbox(
-            "Decision Fusion Logic (Supervisor Feedback)",
-            ["Confidence-Weighted Late Fusion", "Majority Voting Consensus"],
-            index=0
-        )
-        fusion_strategy = "confidence_weighted" if f_strat == "Confidence-Weighted Late Fusion" else "majority_vote"
-    with c_strat2:
-        mod_combo = st.selectbox(
-            "Modality Combination (Ablation Pair)",
-            [
-                "All Available Modalities (Trimodal)",
-                "Text + Speech (Bimodal)",
-                "Vision + Speech (Bimodal)",
-                "Vision + Text (Bimodal)",
-                "Text Only (Unimodal)",
-                "Speech Only (Unimodal)",
-                "Vision Only (Unimodal)"
-            ],
-            index=0
-        )
-        mod_map = {
-            "All Available Modalities (Trimodal)": None,
-            "Text + Speech (Bimodal)": ["text", "speech_prosody"],
-            "Vision + Speech (Bimodal)": ["facial_expression", "speech_prosody"],
-            "Vision + Text (Bimodal)": ["facial_expression", "text"],
-            "Text Only (Unimodal)": ["text"],
-            "Speech Only (Unimodal)": ["speech_prosody"],
-            "Vision Only (Unimodal)": ["facial_expression"]
-        }
-        modality_subset = mod_map[mod_combo]
+    with st.expander("Choose which results to include"):
+        c_strat1, c_strat2 = st.columns([1, 1])
+        with c_strat1:
+            f_strat = st.selectbox(
+                "How should we combine the results?",
+                ["Give more weight to stronger predictions", "Use the most common answer"],
+                index=0
+            )
+            fusion_strategy = "confidence_weighted" if f_strat == "Give more weight to stronger predictions" else "majority_vote"
+        with c_strat2:
+            mod_combo = st.selectbox(
+                "Which results should we use?",
+                [
+                    "All available results",
+                    "Text + Voice",
+                    "Face + Voice",
+                    "Face + Text",
+                    "Text Only",
+                    "Voice only",
+                    "Face only"
+                ],
+                index=0
+            )
+            mod_map = {
+                "All available results": None,
+                "Text + Voice": ["text", "speech_prosody"],
+                "Face + Voice": ["facial_expression", "speech_prosody"],
+                "Face + Text": ["facial_expression", "text"],
+                "Text Only": ["text"],
+                "Voice only": ["speech_prosody"],
+                "Face only": ["facial_expression"]
+            }
+            modality_subset = mod_map[mod_combo]
 
     # Late Fusion Execution
     fusion = fuse_multimodal_inputs(
@@ -790,7 +808,7 @@ elif st.session_state.page == "Multimodal Results":
         fc1, fc2, fc3 = st.columns(3)
         fc1.markdown(f"""
         <div class="apple-card">
-            <div class="apple-card-title">Combined Affective State</div>
+            <div class="apple-card-title">Overall estimate</div>
             <div class="apple-card-value">{fusion['dominant_emotion'].capitalize()}</div>
             <div class="apple-card-sub">Confidence: {fusion['confidence']*100:.1f}%</div>
         </div>
@@ -799,16 +817,16 @@ elif st.session_state.page == "Multimodal Results":
         f_pt = fusion["fused_point"]
         fc2.markdown(f"""
         <div class="apple-card">
-            <div class="apple-card-title">Fused 2D Coordinates</div>
-            <div class="apple-card-value">V: {f_pt['valence']:+.2f} | A: {f_pt['arousal']:+.2f}</div>
-            <div class="apple-card-sub">Russell Circumplex Affective Centroid</div>
+            <div class="apple-card-title">Tone and energy</div>
+            <div class="apple-card-value">Tone: {f_pt['valence']:+.2f} | Energy: {f_pt['arousal']:+.2f}</div>
+            <div class="apple-card-sub">Average tone and energy across inputs</div>
         </div>
         """, unsafe_allow_html=True)
 
         cong = fusion["congruence"]
         fc3.markdown(f"""
         <div class="apple-card">
-            <div class="apple-card-title">Modality Alignment</div>
+            <div class="apple-card-title">Do the results agree?</div>
             <div class="apple-card-value">{cong['status'].split('(')[0]}</div>
             <div class="apple-card-sub">Dissonance Index: {cong['dissonance_score']}</div>
         </div>
@@ -849,8 +867,8 @@ elif st.session_state.page == "Multimodal Results":
 # ============================================================================
 
 elif st.session_state.page == "Ablation Benchmark":
-    st.markdown("<h2 style='font-size:clamp(26px,3vw,42px); letter-spacing:-.045em; font-weight:700; margin:0 0 4px 0;'>Multimodal Ablation Study & Benchmark</h2>", unsafe_allow_html=True)
-    st.markdown("<p style='font-size:13px; color:var(--text-secondary); margin:0 0 16px 0;'>Supervisor Mandated Experimental Evaluation: Unimodal vs. Bimodal vs. Trimodal performance & DAIC-WOZ Clinical Dataset Explorer.</p>", unsafe_allow_html=True)
+    st.markdown("<h2 style='font-size:clamp(26px,3vw,42px); letter-spacing:-.045em; font-weight:700; margin:0 0 4px 0;'>Research tests</h2>", unsafe_allow_html=True)
+    st.markdown("<p style='font-size:16px; color:var(--text-secondary); margin:0 0 16px 0;'>See how well the AI did in research tests using one, two or three inputs.</p>", unsafe_allow_html=True)
 
     tab_ablation, tab_daic, tab_baseline = st.tabs([
         "Modality Ablation Study",
@@ -859,7 +877,7 @@ elif st.session_state.page == "Ablation Benchmark":
     ])
 
     with tab_ablation:
-        st.markdown("<div class='apple-card-title'>7-Configuration Modality Performance Matrix</div>", unsafe_allow_html=True)
+        st.markdown("<div class='apple-card-title'>How the seven input combinations compare</div>", unsafe_allow_html=True)
         st.markdown("""
         <div style='font-size:12px; color:var(--text-secondary); margin-bottom:12px;'>
         As requested by your supervisor, each modality is first evaluated individually (Image, Speech, Text) to isolate errors and baseline metrics (Accuracy, Precision, Recall, F1-Score). 
@@ -894,7 +912,7 @@ elif st.session_state.page == "Ablation Benchmark":
 
             card_c1.markdown(f"""
             <div class="apple-card">
-                <div class="apple-card-title">Best Standalone Unimodal</div>
+                <div class="apple-card-title">Best single input</div>
                 <div class="apple-card-value">{best_uni*100:.1f}%</div>
                 <div class="apple-card-sub">{best_uni_row['configuration']} ({split_label})</div>
             </div>
@@ -902,7 +920,7 @@ elif st.session_state.page == "Ablation Benchmark":
 
             card_c2.markdown(f"""
             <div class="apple-card">
-                <div class="apple-card-title">Trimodal (Vision+Speech+Text)</div>
+                <div class="apple-card-title">Face, voice and text</div>
                 <div class="apple-card-value" style="color:#27C93F;">{tri_f1*100:.1f}%</div>
                 <div class="apple-card-sub">Acc: {tri_acc*100:.1f}% | Beats AVEC 2017 (70.2%)</div>
             </div>
@@ -1096,72 +1114,3 @@ elif st.session_state.page == "Ablation Benchmark":
             </div>
         </div>
         """, unsafe_allow_html=True)
-
-
-# ============================================================================
-# 12. PAGE: SETTINGS & MODEL BENCHMARK
-# ============================================================================
-
-elif st.session_state.page == "Settings":
-    st.markdown("<h2 style='font-size:clamp(26px,3vw,42px); letter-spacing:-.045em; font-weight:700; margin:0 0 4px 0;'>Settings &amp; Model Information</h2>", unsafe_allow_html=True)
-    st.markdown("<p style='font-size:13px; color:var(--text-secondary); margin:0 0 16px 0;'>System configuration, empirical baseline metrics, and research dataset documentation.</p>", unsafe_allow_html=True)
-
-    tab_set, tab_bench, tab_data = st.tabs(["Configuration", "Empirical Evaluation", "Public Datasets"])
-
-    with tab_set:
-        st.markdown("<div class='apple-card-title'>Fusion Modality Weights</div>", unsafe_allow_html=True)
-        col_w1, col_w2, col_w3 = st.columns(3)
-        wt = col_w1.slider("Text Weight", 0.0, 1.0, st.session_state.fusion_weights["text"], 0.05)
-        ws = col_w2.slider("Speech Prosody Weight", 0.0, 1.0, st.session_state.fusion_weights["speech_prosody"], 0.05)
-        wf = col_w3.slider("Facial Expression Weight", 0.0, 1.0, st.session_state.fusion_weights["facial_expression"], 0.05)
-        st.session_state.fusion_weights = {"text": wt, "speech_prosody": ws, "facial_expression": wf}
-
-        st.markdown("<hr style='border:none; border-top: 1px solid var(--border-hairline); margin: 20px 0;'>", unsafe_allow_html=True)
-        st.markdown("<div class='apple-card-title'>Data & Privacy</div>", unsafe_allow_html=True)
-        st.markdown(f"<div class='info-panel'>{PRIVACY_STATEMENT}</div>", unsafe_allow_html=True)
-        st.markdown(f"<div class='info-panel'>{DISCLAIMER_TEXT}</div>", unsafe_allow_html=True)
-
-    with tab_bench:
-        st.markdown("<div class='apple-card-title'>Empirical Benchmark Evaluation</div>", unsafe_allow_html=True)
-        if st.button("Run Benchmark Evaluation"):
-            with st.spinner("Evaluating baseline vs transformer on held-out test split..."):
-                b_res = train_and_evaluate_baseline()
-                t_res = evaluate_pretrained_transformer_on_benchmark(b_res["X_test"], b_res["y_test"])
-                st.session_state.baseline_eval_results = b_res
-                st.session_state.transformer_eval_results = t_res
-
-        if st.session_state.baseline_eval_results and st.session_state.transformer_eval_results:
-            b_res = st.session_state.baseline_eval_results
-            t_res = st.session_state.transformer_eval_results
-            edf = pd.DataFrame([
-                {
-                    "Model": b_res["model_name"],
-                    "Accuracy": f"{b_res['accuracy']*100:.1f}%",
-                    "Macro F1": f"{b_res['macro_f1']*100:.1f}%",
-                    "Weighted F1": f"{b_res['weighted_f1']*100:.1f}%"
-                },
-                {
-                    "Model": t_res["model_name"],
-                    "Accuracy": f"{t_res['accuracy']*100:.1f}%",
-                    "Macro F1": f"{t_res['macro_f1']*100:.1f}%",
-                    "Weighted F1": f"{t_res['weighted_f1']*100:.1f}%"
-                }
-            ])
-            st.table(edf)
-
-            cm1, cm2 = st.columns(2)
-            with cm1:
-                st.plotly_chart(plot_confusion_matrix_heatmap(b_res["confusion_matrix"], b_res["classes"], title="Baseline TF-IDF", theme=theme), use_container_width=True)
-            with cm2:
-                st.plotly_chart(plot_confusion_matrix_heatmap(t_res["confusion_matrix"], t_res["classes"], title="DistilRoBERTa", theme=theme), use_container_width=True)
-
-    with tab_data:
-        for dname, dinfo in DATASET_DOCUMENTATION.items():
-            st.markdown(f"""
-            <div class="apple-card">
-                <div style="font-size:14px; font-weight:700;">{dname}</div>
-                <div style="font-size:11px; color:var(--accent); margin:2px 0 6px 0;">{dinfo['type']} &bull; {dinfo['source']}</div>
-                <div style="font-size:12px; color:var(--text-secondary);">{dinfo['description']}</div>
-                <div style="font-size:11px; color:var(--text-muted); margin-top:6px;"><b>Leakage Prevention:</b> {dinfo['protocol']}</div>
-            </div>
-            """, unsafe_allow_html=True)
