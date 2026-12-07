@@ -307,6 +307,7 @@ def detect_faces(
             "box": (int(x), int(y), int(w), int(h)),
             "crop_box": (int(x1), int(y1), int(x2), int(y2)),
             "crop_pil": face_crop_pil,
+            "crop_bgr": cv2.cvtColor(face_crop_rgb, cv2.COLOR_RGB2BGR),
             "area": int(w * h),
             "is_primary": is_primary
         })
