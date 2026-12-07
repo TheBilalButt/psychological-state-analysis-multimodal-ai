@@ -1,5 +1,5 @@
 # Psychological State Analysis Using Multimodal AI
-### macOS & Linear Inspired AI Research Station — University Academic Prototype
+### Multimodal research dashboard
 
 [![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://thebilalbutt-psychological-state-analysis-multimodal-app-uxhkuk.streamlit.app/)
 [![GitHub Repo](https://img.shields.io/badge/GitHub-Repository-181717?logo=github)](https://github.com/TheBilalButt/psychological-state-analysis-multimodal-ai)
@@ -16,7 +16,7 @@
 
 Experience the fully functional research platform live in your browser:
 
-### 🔗 **[https://thebilalbutt-psychological-state-analysis-multimodal-app-uxhkuk.streamlit.app/](https://thebilalbutt-psychological-state-analysis-multimodal-app-uxhkuk.streamlit.app/)**
+### [Open the Streamlit dashboard](https://thebilalbutt-psychological-state-analysis-multimodal-app-uxhkuk.streamlit.app/)
 
 > [!NOTE]
 > All model inferences run in memory with complete client-side data privacy. No webcam video, audio recordings, or text entries are permanently stored on any server.

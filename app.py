@@ -500,6 +500,7 @@ else:  # Light Mode (Apple iOS / macOS Light)
     """
 
 st.markdown(css, unsafe_allow_html=True)
+st.markdown("<style>" + (BASE_DIR / "dashboard.css").read_text(encoding="utf8") + "</style>", unsafe_allow_html=True)
 
 
 # ============================================================================
@@ -639,7 +640,7 @@ with st.sidebar:
         st.markdown("<div style='margin-bottom:6px;'><span class='apple-pill standby'>○ Face: Standby</span></div>", unsafe_allow_html=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
-    if st.button("Reset Session Data", use_container_width=True):
+    if st.button("Clear analysis results", use_container_width=True):
         st.session_state.text_result = None
         st.session_state.speech_result = None
         st.session_state.face_result = None
@@ -652,25 +653,7 @@ with st.sidebar:
 
 top_col1, top_col2 = st.columns([3, 1])
 with top_col1:
-    st.markdown(f"""
-    <div class="macos-topbar">
-        <div style="display:flex; align-items:center; gap:12px;">
-            <div class="mac-traffic-lights">
-                <span class="mac-dot red"></span>
-                <span class="mac-dot yellow"></span>
-                <span class="mac-dot green"></span>
-            </div>
-            <div class="macos-title">Psychological State Analysis &bull; {st.session_state.page}</div>
-        </div>
-        <div style="display:flex; align-items:center; gap:10px;">
-            <span class="apple-pill {'active' if st.session_state.face_result else 'standby'}">
-                {'● Camera Ready' if st.session_state.face_result else '○ Camera Standby'}
-            </span>
-            <span class="apple-pill blue">Local Inference</span>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
-
+    st.caption(f"Research workspace   /   {st.session_state.page}")
 with top_col2:
     # Minimal Theme Toggle Button
     theme_label = "Light Mode" if theme == "dark" else "Dark Mode"
@@ -684,60 +667,8 @@ with top_col2:
 # ============================================================================
 
 if st.session_state.page == "Overview":
-    st.markdown("<h2 style='font-size:24px; font-weight:700; margin:0 0 4px 0;'>Psychological State Analysis</h2>", unsafe_allow_html=True)
-    st.markdown("<p style='font-size:13px; color:var(--text-secondary); margin:0 0 20px 0;'>Explore linguistic, vocal and visual indicators across three independent modalities.</p>", unsafe_allow_html=True)
-
-    # 3 Compact Modality Cards
-    c1, c2, c3 = st.columns(3)
-
-    with c1:
-        st.markdown("""
-        <div class="apple-card">
-            <div class="apple-card-title">Modality 01</div>
-            <div class="apple-card-value">Text Analysis</div>
-            <div class="apple-card-sub">DistilRoBERTa emotion classification, Pennebaker LIWC pronouns, and TF-IDF baseline.</div>
-        </div>
-        """, unsafe_allow_html=True)
-        if st.button("Launch Text Module", key="btn_to_text", use_container_width=True):
-            st.session_state.page = "Text Analysis"
-            st.rerun()
-
-    with c2:
-        st.markdown("""
-        <div class="apple-card">
-            <div class="apple-card-title">Modality 02</div>
-            <div class="apple-card-value">Speech Prosody</div>
-            <div class="apple-card-sub">Whisper ASR transcription coupled with Librosa acoustic pitch (F0), RMS, and speaking rate.</div>
-        </div>
-        """, unsafe_allow_html=True)
-        if st.button("Launch Speech Module", key="btn_to_speech", use_container_width=True):
-            st.session_state.page = "Speech Analysis"
-            st.rerun()
-
-    with c3:
-        st.markdown("""
-        <div class="apple-card">
-            <div class="apple-card-title">Modality 03</div>
-            <div class="apple-card-value">Facial Expression</div>
-            <div class="apple-card-sub">Live webcam stream or portrait upload with OpenCV face tracking and Vision Transformer FER.</div>
-        </div>
-        """, unsafe_allow_html=True)
-        if st.button("Launch Camera Module", key="btn_to_face", use_container_width=True):
-            st.session_state.page = "Facial Analysis"
-            st.rerun()
-
-    st.markdown("<br>", unsafe_allow_html=True)
-
-    # Start Analysis Action & Status
-    has_any = (st.session_state.text_result or st.session_state.speech_result or st.session_state.face_result)
-    btn_col1, btn_col2 = st.columns([1, 3])
-    with btn_col1:
-        if st.button("View Multimodal Results", type="primary", use_container_width=True):
-            st.session_state.page = "Multimodal Results"
-            st.rerun()
-    with btn_col2:
-        active_cnt = sum([bool(st.session_state.text_result), bool(st.session_state.speech_result), bool(st.session_state.face_result)])
-        st.markdown(f"<div style='padding-top:8px; font-size:12px; color:var(--text-secondary);'>{active_cnt} of 3 modalities loaded for decision-level late fusion.</div>", unsafe_allow_html=True)
+    from dashboard import overview
+    overview(st)
 
     # Recent Analysis Section (Only if real session history exists)
     if st.session_state.session_history:

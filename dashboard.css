@@ -1,0 +1,18 @@
+.hero{position:relative;isolation:isolate;overflow:hidden;padding:clamp(24px,4vw,56px);border-radius:26px;background:radial-gradient(ellipse at 84% 60%,#454686,transparent 49%),linear-gradient(115deg,#101b32,#222345);color:#e1e8ff;line-height:1.6;margin-bottom:14px}
+.hero small{letter-spacing:.17em;font-size:11px;color:#95f1dc;font-weight:700}
+.hero h1{color:white!important;font-size:clamp(32px,4vw,62px)!important;letter-spacing:-.05em!important;line-height:1.04!important;padding:18px 0!important}
+.hero img{position:absolute;width:43%;height:100%;object-fit:contain;right:1%;top:0;filter:drop-shadow(0 0 14px #838aff66);z-index:-1}
+.hero div{max-width:55%}
+.module,.apple-card{background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:20px!important}
+.module{padding:23px;line-height:1.55;font-size:15px;color:var(--text-primary);min-height:216px}
+.module svg{background:#dcd6ff;color:#473496;box-sizing:content-box;padding:11px;border-radius:15px}
+.speech svg{background:#bdf3e3;color:#116252}
+.face svg{background:#ffdfca;color:#963e20}
+.module span{float:right;font-size:12px;margin-top:12px}
+.module h3{font-size:21px!important;padding:18px 0 7px!important;letter-spacing:-.03em}
+[data-testid=stSidebar] label:has(input[type=radio]){padding:9px 12px;border-radius:12px;width:100%}
+[data-testid=stSidebar] label:has(input:checked){background:#8980ff33}
+.stButton button{border-radius:13px!important;min-height:44px}
+.stButton button:focus-visible{outline:3px solid #9286ff!important}
+@media(max-width:900px){.hero img{opacity:.25}.hero div{max-width:100%}.module{min-height:0}}
+@media(max-width:640px){.hero img{position:relative;display:block;width:100%;height:155px;opacity:1}.hero small{font-size:9px}}
